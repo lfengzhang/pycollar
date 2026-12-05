@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import datetime
 import logging
+from typing import Optional, TypedDict
 from time import perf_counter
 from .data_loader import fetch_data
 from . import strategy
@@ -16,8 +17,8 @@ from .symbol_scan import ScanBroker
 from .backtest_market import InsufficientMarketHistory, prepare_market
 from .chart_indicators import build_kline_payload
 from .market_worker import market_worker_session
-from .accounting import (configure_accounting, closed_trade_stats, equity_statistics,
-                         AccountEquity, METRICS_VERSION)
+from .accounting import AccountEquity, build_metrics, configure_accounting
+from .report_contract import validate_standard_result
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,27 @@ class StrategyData(bt.feeds.PandasData):
 class DailyMACDStrategyData(StrategyData):
     lines = ('daily_dif', 'daily_dea',)
     params = (('daily_dif', 'daily_dif'), ('daily_dea', 'daily_dea'))
+
+
+class RunSetup(TypedDict):
+    """Validated inputs shared by the stages of one backtest run."""
+    symbol: str
+    period: str
+    strategy_params: dict
+    initial_cash: float
+    start_date: Optional[str]
+    end_date: Optional[str]
+    start: Optional[datetime.datetime]
+    end: Optional[datetime.datetime]
+    delay_params: dict
+    strategy_name: str
+    market_type: str
+    data_provider: str
+    data_source: str
+    contract_info: Optional[dict]
+    StrategyClass: type
+    options: dict
+    use_quarter_protection: bool
 
 
 class BacktestEngine:
@@ -86,7 +108,7 @@ class BacktestEngine:
 
     def _setup_run(self, *, symbol, period, strategy_params, initial_cash, start_date, end_date,
                    strategy_name, market_type, data_provider, data_source, contract_month,
-                   contract_end_date):
+                   contract_end_date) -> RunSetup:
         """Validate the request and resolve the contract window, cash and strategy class."""
         params = strategy_params.copy()
         contract_info = None
@@ -120,15 +142,15 @@ class BacktestEngine:
                 raise ValueError('S1-BE 仅支持期货60分钟周期，自动使用15分钟行情合成')
         except (ValueError, TypeError) as error:
             raise ValueError(f'策略参数无效: {error}') from error
-        return {
-            'symbol': symbol, 'period': period, 'strategy_params': params,
-            'initial_cash': initial_cash, 'start_date': start_date, 'end_date': end_date,
-            'start': start, 'end': end, 'delay_params': delay_params,
-            'strategy_name': strategy_name, 'market_type': market_type,
-            'data_provider': data_provider, 'data_source': data_source,
-            'contract_info': contract_info, 'StrategyClass': StrategyClass,
-            'options': options, 'use_quarter_protection': use_quarter_protection,
-        }
+        return RunSetup(
+            symbol=symbol, period=period, strategy_params=params,
+            initial_cash=initial_cash, start_date=start_date, end_date=end_date,
+            start=start, end=end, delay_params=delay_params,
+            strategy_name=strategy_name, market_type=market_type,
+            data_provider=data_provider, data_source=data_source,
+            contract_info=contract_info, StrategyClass=StrategyClass,
+            options=options, use_quarter_protection=use_quarter_protection,
+        )
 
     def _prepare_market(self, setup, *, as_of, history_start, max_history_bars, synthesize_60,
                         daily_history_start):
@@ -230,30 +252,13 @@ class BacktestEngine:
             'execution_info': execution_info, 'data_info': data_info,
         }
 
-    def _build_payload(self, *, cerebro, strat, commission, setup, df_raw, strategy_info, filtered_params,
+    def _build_payload(self, *, cerebro, strat, commission, setup, df_raw, strategy_info,
                        contract_info, execution_info, data_info, position_state,
                        final_logs, final_trades, final_equity_curve, kline_data, period):
-        trade_analysis = strat.analyzers.trades.get_analysis()
-        settlements = strat.closed_trade_stats
-        total_trades = len(settlements)
-        won_trades = sum(item['net_profit'] > 1e-9 for item in settlements)
-        lost_trades = sum(item['net_profit'] < -1e-9 for item in settlements)
-        flat_trades = total_trades - won_trades - lost_trades
-
-        max_capital_usage = getattr(strat, 'max_capital_usage', 0.0)
-        max_profit_points = getattr(strat, 'max_profit_points', 0.0)
-        max_loss_points = getattr(strat, 'max_loss_points', 0.0)
-        used_size = getattr(strat, 'max_pos_size', 0)
-        # 一手最终赚钱数 (每手净利润)，按累计 (PnL/Size) 统计以兼容加仓
-        one_hand_net_profit = getattr(strat, 'accum_profit_per_hand', 0.0)
-        # Sum closed trades' net returns on entry margin (full funds for stocks).
-        # This is a per-hand measure, not account return or compounded return.
-        one_hand_profit_pct = getattr(strat, 'accum_profit_pct', 0.0) * 100.0
-        initial_cash = setup['initial_cash']
-        market_type = setup['market_type']
-        strategy_params = setup['strategy_params']
-        equity_stats = equity_statistics(final_equity_curve, initial_cash, period, market_type)
-
+        metrics = build_metrics(
+            strat, cerebro.broker, commission, setup['initial_cash'], final_equity_curve,
+            period, setup['market_type'], setup['strategy_params'].get('margin_rate', 0.1),
+        )
         return {
             "risk_reward_trades": getattr(strat, 'risk_reward_trades', []),
             "status": "success",
@@ -269,36 +274,7 @@ class BacktestEngine:
             "equity_curve": final_equity_curve,
             "kline_data": kline_data,
             "trades": final_trades,
-            "metrics": {
-                "calculation_version": METRICS_VERSION,
-                "commission_rate": commission.p.commission,
-                "commission_per_lot": commission.p.commission_per_lot,
-                "slippage_rate": cerebro.broker.p.slip_perc,
-                "contract_multiplier": commission.p.mult,
-                "accounting_model": 'entry_margin_mark_to_market' if market_type == 'futures' else 'stock_lots',
-                "initial_cash": initial_cash,
-                "final_value": cerebro.broker.getvalue(),
-                "net_profit": cerebro.broker.getvalue() - initial_cash,
-                "return_rate": (cerebro.broker.getvalue() / initial_cash - 1) * 100,
-                "sharpe_ratio": equity_stats['sharpe_ratio'],
-                "max_drawdown": equity_stats['max_drawdown'],
-                "total_trades": total_trades,
-                "win_rate": (won_trades / total_trades * 100) if total_trades > 0 else 0,
-                "won_trades": won_trades,
-                "lost_trades": lost_trades,
-                "flat_trades": flat_trades,
-                "open_trades": trade_analysis.get('total', {}).get('open', 0),
-                "total_commission": strat.total_commission,
-                "realized_net_profit": sum(item['net_profit'] for item in settlements),
-                "used_size": used_size,
-                "max_capital_usage": max_capital_usage * 100,
-                "one_hand_net_profit": one_hand_net_profit,
-                "max_profit_points": max_profit_points,
-                "max_loss_points": max_loss_points,
-                "one_hand_profit_pct": one_hand_profit_pct,
-                "one_hand_return_basis": 'entry_margin' if market_type == 'futures' else 'entry_notional',
-                "one_hand_margin_rate": strategy_params.get('margin_rate', 0.1) if market_type == 'futures' else 1.0
-            },
+            "metrics": metrics,
             "logs": final_logs
         }
 
@@ -404,13 +380,13 @@ class BacktestEngine:
 
         raw_result = self._build_payload(
             cerebro=cerebro, strat=strat, commission=commission, setup=setup, df_raw=df_raw,
-            strategy_info=strategy_info, filtered_params=filtered_params,
+            strategy_info=strategy_info,
             contract_info=setup['contract_info'], execution_info=execution_info,
             data_info=data_info, position_state=position_state,
             final_logs=final_logs, final_trades=final_trades, final_equity_curve=final_equity_curve,
             kline_data=kline_data, period=period,
         )
-        return clean_data(raw_result)
+        return validate_standard_result(clean_data(raw_result))
 
     def analyze_detail(self, symbol, period, strategy_params, strategy_name='TrendFollowingStrategy',
                        market_type='futures', data_provider='akshare', data_source='main',

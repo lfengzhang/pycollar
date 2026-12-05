@@ -11,6 +11,7 @@ from .constants import get_multiplier
 from .data_loader import fetch_data
 from .bar_clock import bar_ends, trading_days
 from .a_grade_report import build_a_grade_report, open_trade_valuation
+from .report_contract import validate_special_result
 
 
 CHECK_LABELS = {
@@ -427,7 +428,7 @@ def run_a_grade_backtest(
         **{name: [_safe_float(v) for v in daily_frame[name]] for name in ("ma20", "ma55", "ma144", "dkx", "madkx")},
     }
 
-    return {
+    result = {
         "symbol": clean_symbol,
         "weighted_symbol": weighted_symbol,
         "multiplier": multiplier,
@@ -455,3 +456,4 @@ def run_a_grade_backtest(
         "kline": kline,
         "daily_kline": daily_kline,
     }
+    return validate_special_result(result)

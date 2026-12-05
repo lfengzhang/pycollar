@@ -10,14 +10,14 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from core.database import init_db
 from core.errors import unexpected_error
-from routers import a_grade, analysis, backtest, market, news, notes, simulation, strategy_tools
+from routers import a_grade, analysis, archive, backtest, market, news, notes, simulation, strategy_tools
 
 init_db()
 
 app = FastAPI()
 app.add_exception_handler(Exception, unexpected_error)
 
-for module in (backtest, market, news, analysis, strategy_tools, simulation, notes, a_grade):
+for module in (backtest, archive, market, news, analysis, strategy_tools, simulation, notes, a_grade):
     app.include_router(module.router)
 
 # 配置 CORS

@@ -14,6 +14,7 @@ from .keep_simple_replay import replay_tracks
 from .keep_simple_rules import CHECK_LABELS, RED_LINES, Calendar, prepare_tracks
 from .keep_simple_v2 import TAKE_HALF_R, metrics
 from .market_worker import market_worker_session
+from .report_contract import validate_special_result
 from .synthetic_hour import BONDS, FINANCIAL, trading_hour_windows
 from .tdx_provider import tdx_symbol
 from .tq_provider import tq_symbol
@@ -157,7 +158,7 @@ def run_keep_simple_v2_backtest(symbol, contract_month, start_date=None, end_dat
         visible = frame.iloc[max(0, frame.index.searchsorted(start) - 30):]
         return chart(visible, ('ma20', 'ma55', 'ma144', 'dkx', 'madkx'), daily=True)
 
-    return {
+    result = {
         'symbol': concrete, 'weighted_symbol': product + '99',
         'params': dict(start_date=start.date().isoformat(), end_date=end.date().isoformat(), data_provider=data_provider,
                        contract_month=contract_month, initial_cash=initial_cash, planned_lots=planned_lots, scale_in=scale_in),
@@ -170,3 +171,4 @@ def run_keep_simple_v2_backtest(symbol, contract_month, start_date=None, end_dat
                   'trading_dates': hourly.trade_day.dt.strftime('%Y-%m-%d').tolist()},
         'daily_kline': daily_view(daily_contract), 'weighted_daily_kline': daily_view(daily_index),
     }
+    return validate_special_result(result)

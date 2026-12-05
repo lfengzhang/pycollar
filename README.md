@@ -31,8 +31,8 @@
 ## 项目结构
 
 - `server/`: 后端代码
-  - `core/`: 核心回测逻辑 (Backtrader 封装)
-  - `routers/`: 按领域拆分的接口模块（行情、回测、策略工具、新闻、模拟、心得、A 级）
+  - `core/`: 核心回测逻辑（Backtrader 引擎、事件驱动引擎、行情、记账与结果契约）
+  - `routers/`: 按领域拆分的接口模块（行情、回测执行、档案、策略工具、新闻、模拟、心得、A 级）
   - `main.py`: FastAPI 应用装配（异常处理、CORS、路由挂载）
 - `web/`: 前端代码 (React)
   - `src/App.jsx`: 应用入口
@@ -127,7 +127,7 @@ npm run dev
 
 `python migrate_db.py --check` 只检查数据库版本；`python migrate_db.py` 先将 SQLite 备份到 `.venv/backups/`，再执行版本化的增量迁移。迁移保留已有记录并补充旧库缺少的策略名、详情列，可重复执行。服务启动也会执行必要的增量迁移；手动升级旧数据前建议先运行带备份的迁移命令。数据库版本高于程序支持版本时会拒绝启动，避免旧程序误用新数据。
 
-回测记录逻辑位于 `server/core/strategy_logging.py`，参数与成交选项校验位于 `parameters.py`，结果时间窗口过滤位于 `result_window.py`；基础策略和 3R 策略独立在 `strategy_base.py`、`strategy_rr3.py`。`strategy.py` 保留策略导出，因此原策略名称和接口继续可用。无效成交、权益时间会报错，不再静默保留到结果中。内部服务异常的详细栈记录在后端日志，接口返回操作失败说明。
+回测记录逻辑位于 `server/core/strategy_logging.py`，参数与成交选项校验位于 `parameters.py`，结果时间窗口过滤位于 `result_window.py`；基础策略和 3R 策略独立在 `strategy_base.py`、`strategy_rr3.py`。`strategy.py` 保留策略导出，因此原策略名称和接口继续可用。回测指标统一由 `accounting.py` 组装；两套引擎对前端承诺的最小结果字段定义在 `report_contract.py`，缺失会在测试或请求时报错。无效成交、权益时间会报错，不再静默保留到结果中。内部服务异常的详细栈记录在后端日志，接口返回操作失败说明。
 
 ## 功能特性
 

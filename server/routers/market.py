@@ -5,7 +5,6 @@ from typing import Literal
 import akshare as ak
 from fastapi import APIRouter, HTTPException
 
-from core.constants import FUTURES_MULTIPLIERS, FUTURES_NAMES
 from core.data_loader import fetch_futures_data
 from core.errors import internal_error
 from core.futures_fundamentals import fetch_futures_fundamentals
@@ -13,6 +12,7 @@ from core.gm_provider import fetch_gm_contracts, fetch_gm_quote
 from core.gm_provider import provider_status as gm_provider_status
 from core.market_cache import MarketCache, ResourceValue
 from core.market_quotes import get_market_quotes
+from core.symbols import build_symbol_catalog
 from core.tdx_provider import fetch_tdx_contracts, fetch_tdx_quote
 from core.tdx_provider import provider_status as tdx_provider_status
 from core.tq_provider import fetch_tq_contracts, fetch_tq_quote, provider_status, tq_symbol
@@ -56,86 +56,20 @@ def market_quotes(refresh: bool = False):
     return get_market_quotes(refresh=refresh)
 
 
-def get_all_stock_info():
-    try:
-        # 获取A股股票列表 (代码, 名称)
-        df = ak.stock_info_a_code_name()
-        return df
-    except Exception as e:
-        print(f"Error fetching stock list from AkShare: {e}")
-        return None
-
-
-def _build_symbols(market_type):
-    if market_type == 'futures':
-        futures_list = []
-        for code, multiplier in FUTURES_MULTIPLIERS.items():
-            name = FUTURES_NAMES.get(code, code)
-            futures_list.append({
-                "code": f"{code}0",  # Main contract convention
-                "name": f"{code} ({name})",
-                "multiplier": multiplier
-            })
-        return {"futures": futures_list}
-    elif market_type == 'stock':
-        stocks_list = []
-
-        # Indices are hardcoded because stock_info_a_code_name does not include them.
-        indices = [
-            {"code": "sh000001", "name": "上证指数", "multiplier": 1},
-            {"code": "sz399001", "name": "深证成指", "multiplier": 1},
-            {"code": "sh000300", "name": "沪深300", "multiplier": 1},
-            {"code": "sh000905", "name": "中证500", "multiplier": 1},
-            {"code": "sh000852", "name": "中证1000", "multiplier": 1},
-            {"code": "sz399006", "name": "创业板指", "multiplier": 1},
-        ]
-        stocks_list.extend(indices)
-
-        df = get_all_stock_info()
-
-        if df is not None and not df.empty:
-            for row in df.to_dict('records'):
-                code = str(row['code'])
-                name = row['name']
-
-                full_code = code
-                if len(code) == 6:
-                    if code.startswith('6'):
-                        full_code = f"sh{code}"
-                    elif code.startswith('0') or code.startswith('3'):
-                        full_code = f"sz{code}"
-                    elif code.startswith('4') or code.startswith('8') or code.startswith('9'):
-                        full_code = f"bj{code}"
-
-                stocks_list.append({
-                    "code": full_code,
-                    "name": name,
-                    "multiplier": 100  # Default stock multiplier
-                })
-        else:
-            # Fallback to hardcoded list if network fails
-            stocks_list.extend([
-                {"code": "sh600519", "name": "贵州茅台", "multiplier": 100},
-                {"code": "sz000858", "name": "五粮液", "multiplier": 100},
-                {"code": "sh600036", "name": "招商银行", "multiplier": 100},
-                {"code": "sz002594", "name": "比亚迪", "multiplier": 100},
-                {"code": "sh601318", "name": "中国平安", "multiplier": 100},
-                {"code": "sz300750", "name": "宁德时代", "multiplier": 100},
-                {"code": "sh600030", "name": "中信证券", "multiplier": 100}
-            ])
-
-        result = {"stocks": stocks_list}
-        return result if df is not None and not df.empty else ResourceValue(result, ttl=60, fallback=True)
-    else:
-        return {"error": "Invalid market_type"}
-
-
 @router.get('/symbols')
 def get_symbols(market_type: str = 'futures'):
     if market_type not in ('futures', 'stock'):
         return {"error": "Invalid market_type"}
     cache_key = 'symbols:v3:futures' if market_type == 'futures' else 'symbols:v1:stock'
-    return MarketCache().resource(cache_key, lambda: _build_symbols(market_type),
+
+    def load_catalog():
+        payload, complete = build_symbol_catalog(market_type)
+        # A stock catalog built from the offline fallback is cached briefly only.
+        if market_type == 'stock' and not complete:
+            return ResourceValue(payload, ttl=60, fallback=True)
+        return payload
+
+    return MarketCache().resource(cache_key, load_catalog,
                                   ttl=86400 if market_type == 'futures' else 21600)
 
 

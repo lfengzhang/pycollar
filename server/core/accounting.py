@@ -126,3 +126,44 @@ def equity_statistics(equity_curve, initial_cash, period, market_type='futures')
         if deviation > 1e-12:
             sharpe = float(np.mean(returns) / deviation * math.sqrt(52 if period == 'weekly' else 252))
     return {'sharpe_ratio': sharpe, 'max_drawdown': float(np.max(drawdown))}
+
+
+def build_metrics(strat, broker, commission, initial_cash, equity_curve, period, market_type, margin_rate):
+    """Assemble the metric block shared by charts, reports and saved archives."""
+    settlements = strat.closed_trade_stats
+    total_trades = len(settlements)
+    won_trades = sum(item['net_profit'] > 1e-9 for item in settlements)
+    lost_trades = sum(item['net_profit'] < -1e-9 for item in settlements)
+    flat_trades = total_trades - won_trades - lost_trades
+    equity_stats = equity_statistics(equity_curve, initial_cash, period, market_type)
+    final_value = broker.getvalue()
+    return {
+        "calculation_version": METRICS_VERSION,
+        "commission_rate": commission.p.commission,
+        "commission_per_lot": commission.p.commission_per_lot,
+        "slippage_rate": broker.p.slip_perc,
+        "contract_multiplier": commission.p.mult,
+        "accounting_model": 'entry_margin_mark_to_market' if market_type == 'futures' else 'stock_lots',
+        "initial_cash": initial_cash,
+        "final_value": final_value,
+        "net_profit": final_value - initial_cash,
+        "return_rate": (final_value / initial_cash - 1) * 100,
+        "sharpe_ratio": equity_stats['sharpe_ratio'],
+        "max_drawdown": equity_stats['max_drawdown'],
+        "total_trades": total_trades,
+        "win_rate": (won_trades / total_trades * 100) if total_trades > 0 else 0,
+        "won_trades": won_trades,
+        "lost_trades": lost_trades,
+        "flat_trades": flat_trades,
+        "open_trades": strat.analyzers.trades.get_analysis().get('total', {}).get('open', 0),
+        "total_commission": strat.total_commission,
+        "realized_net_profit": sum(item['net_profit'] for item in settlements),
+        "used_size": getattr(strat, 'max_pos_size', 0),
+        "max_capital_usage": getattr(strat, 'max_capital_usage', 0.0) * 100,
+        "one_hand_net_profit": getattr(strat, 'accum_profit_per_hand', 0.0),
+        "max_profit_points": getattr(strat, 'max_profit_points', 0.0),
+        "max_loss_points": getattr(strat, 'max_loss_points', 0.0),
+        "one_hand_profit_pct": getattr(strat, 'accum_profit_pct', 0.0) * 100.0,
+        "one_hand_return_basis": 'entry_margin' if market_type == 'futures' else 'entry_notional',
+        "one_hand_margin_rate": margin_rate if market_type == 'futures' else 1.0,
+    }

@@ -12,6 +12,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
 from core import market_cache as mc, tq_provider as tq, data_loader, engine
+from core import symbols as symbol_catalog
 from routers import market
 
 
@@ -353,12 +354,12 @@ class CatalogEndpointTests(unittest.TestCase):
 
     def test_stock_endpoint_caches_complete_response_and_recovers_from_first_failure(self):
         load = Mock(side_effect=[None, pd.DataFrame([{'code': '600000', 'name': 'Example'}])])
-        with patch.object(market, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=100):
+        with patch.object(symbol_catalog, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=100):
             fallback = market.get_symbols('stock')
             self.assertGreater(len(fallback['stocks']), 6)
             market.get_symbols('stock')
         self.assertEqual(load.call_count, 1)
-        with patch.object(market, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=161):
+        with patch.object(symbol_catalog, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=161):
             recovered = market.get_symbols('stock')
             repeated = market.get_symbols('stock')
         self.assertEqual(len(recovered['stocks']), 7)
@@ -378,7 +379,7 @@ class CatalogEndpointTests(unittest.TestCase):
             self.assertEqual(load.call_count, 2)
 
     def test_futures_symbols_have_separate_persistent_cache(self):
-        with patch.object(market, '_build_symbols', wraps=market._build_symbols) as build:
+        with patch.object(market, 'build_symbol_catalog', wraps=market.build_symbol_catalog) as build:
             first = market.get_symbols('futures')
             self.assertEqual(market.get_symbols('futures'), first)
             self.assertEqual(build.call_count, 1)

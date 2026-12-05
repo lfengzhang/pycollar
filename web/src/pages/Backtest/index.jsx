@@ -1,29 +1,25 @@
-import React, { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react';
-import { Card, Form, Input, InputNumber, Select, Button, Row, Col, message, Alert, DatePicker, Tooltip, Divider, Skeleton } from 'antd';
+import React, { useState, useEffect, useRef } from 'react';
+import { Card, Form, Input, InputNumber, Select, Button, Row, Col, message, Alert, DatePicker, Tooltip, Divider } from 'antd';
 import { 
   SafetyCertificateOutlined, 
   PlayCircleOutlined,
   SaveOutlined,
-  ReloadOutlined,
-  DashboardOutlined,
-  LineChartOutlined
+  ReloadOutlined
 } from '@ant-design/icons';
-import axios from '../../utils/api.js';
 import dayjs from 'dayjs';
 import ContractInfo from '../../components/ContractInfo';
 import { useBacktest } from '../../context/BacktestContext';
 import DataProviderSelect from '../../components/DataProviderSelect';
 import { applyContractBacktest, normalizeContractMonths, buildBacktestTargets } from '../../utils/contractBacktest';
-import BacktestLoading from '../../components/BacktestLoading';
-import { DEFAULT_INITIAL_CASH, defaultTradingSymbol } from '../../utils/tradingDefaults';
+import { DEFAULT_INITIAL_CASH } from '../../utils/tradingDefaults';
 import { strategyParameterKeys, pickStrategyParameters, configuredStrategyValues, buildStrategyParameters, OPTIMIZABLE_STRATEGIES } from '../../utils/backtestStrategies';
 
 import StrategyConfigFields from './StrategyConfigFields';
 import BacktestContractFields from './BacktestContractFields';
-import { restoreBacktestContracts, useBacktestContracts } from './useBacktestContracts';
+import BacktestResultPanel from './BacktestResultPanel';
+import { useBacktestContracts } from './useBacktestContracts';
+import { useSymbolCatalog } from './useSymbolCatalog';
 
-const SingleBacktestResult = lazy(() => import('./SingleBacktestResult'));
-const BatchBacktestResult = lazy(() => import('./BatchBacktestResult'));
 const { Option } = Select;
 
 const BacktestPage = () => {
@@ -46,126 +42,15 @@ const BacktestPage = () => {
     dayjs(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })),
   ]);
   const [strategyType, setStrategyType] = useState(savedStrategyType || 'MA20MA55CrossoverStrategy');
-  const [quoteInfo, setQuoteInfo] = useState(null);
-  const quoteController = useRef(null);
-  const initialDraft = useRef(savedFormValues);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  
-  // Local cache for lists to avoid repeated API calls if we were to move this to context fully
-  // For now, we fetch on mount if symbols is empty or just fetch every time to be safe
-  const [futuresList, setFuturesList] = useState([]);
-  const [stockList, setStockList] = useState([]);
+
   const contracts = useBacktestContracts(form);
   const { market: selectedMarket, provider: selectedProvider } = contracts;
   const selectedSource = Form.useWatch('data_source', form) || 'main';
   const contractMode = contracts.months.length > 0;
-
-  const cancelQuote = useCallback(() => quoteController.current?.abort(), []);
-  const fetchQuote = useCallback((symbol, overrides = {}) => {
-    cancelQuote();
-    setQuoteInfo(null);
-    let targetSymbol = Array.isArray(symbol) ? (symbol.length === 1 ? symbol[0] : null) : symbol;
-    if (!targetSymbol) return;
-    const marketType = form.getFieldValue('market_type') || 'futures';
-    let dataSource = overrides.data_source || form.getFieldValue('data_source') || 'main';
-    let dataProvider = overrides.data_provider || form.getFieldValue('data_provider') || (marketType === 'stock' ? 'akshare' : 'tqsdk');
-    const months = normalizeContractMonths(Object.hasOwn(overrides, 'contract_month') ? overrides.contract_month : form.getFieldValue('contract_month'));
-    if (months.length > 1) return;
-    if (months.length === 1 && marketType === 'futures') {
-        const specific = applyContractBacktest({ symbol: targetSymbol, market_type: marketType, data_provider: dataProvider }, months[0]);
-        targetSymbol = specific.symbol;
-        dataSource = specific.data_source;
-        dataProvider = specific.data_provider;
-    }
-    const controller = new AbortController();
-    quoteController.current = controller;
-    axios.get('/api/quote/latest', { signal: controller.signal,
-        params: { symbol: targetSymbol, market_type: marketType, data_source: dataSource, data_provider: dataProvider } })
-      .then(res => {
-        if (!controller.signal.aborted) setQuoteInfo(res.data);
-      })
-      .catch(err => {
-        if (!controller.signal.aborted) console.error('Failed to fetch quote', err);
-      });
-  }, [cancelQuote, form]);
-
-  const switchSymbols = useCallback((marketType, list) => {
-    setSymbols(list || []);
-
-    if (list && list.length > 0) {
-      const defaultSymbol = defaultTradingSymbol(list, marketType);
-
-      // 默认选中一个，作为数组
-      form.setFieldsValue({
-        symbol: [defaultSymbol.code],
-        contract_multiplier: defaultSymbol.multiplier
-      });
-      fetchQuote(defaultSymbol.code);
-    } else {
-      form.setFieldsValue({ symbol: [] });
-      fetchQuote(null);
-    }
-  }, [fetchQuote, form, setSymbols]);
-
-  // Fetch symbols on mount
-  useEffect(() => {
-    let active = true;
-    // Restore the submitted form immediately, even while catalog requests are pending.
-    const draft = initialDraft.current;
-    if (draft) {
-        const marketType = draft.market_type || 'futures';
-        const initialValues = { ...draft,
-            date_range: draft.date_range === undefined ? defaultDateRange : draft.date_range,
-            entry_delay_bars: draft.entry_delay_bars ?? 0,
-            exit_delay_bars: draft.exit_delay_bars ?? 0,
-            data_provider: draft.data_provider || (marketType === 'stock' ? 'akshare' : 'tqsdk') };
-        if (initialValues.symbol && !Array.isArray(initialValues.symbol)) initialValues.symbol = [initialValues.symbol];
-        Object.assign(initialValues, restoreBacktestContracts(initialValues, marketType, defaultDateRange));
-        form.setFieldsValue(initialValues);
-    } else {
-        form.setFieldsValue({ market_type: 'futures', period: '60' });
-    }
-    const fetchData = async () => {
-      try {
-        const [futuresRes, stockRes] = await Promise.all([
-          axios.get('/api/symbols?market_type=futures'),
-          axios.get('/api/symbols?market_type=stock')
-        ]);
-        
-        const fList = futuresRes.data.futures || [];
-        const sList = stockRes.data.stocks || [];
-        if (!active) return;
-        
-        setFuturesList(fList);
-        setStockList(sList);
-        
-        const currentValues = form.getFieldsValue(true);
-        const marketType = currentValues.market_type || 'futures';
-        if (draft || currentValues.symbol?.length) {
-            const list = marketType === 'stock' ? sList : fList;
-            setSymbols(list || []);
-            // 强制刷新 multiplier (防止保存的旧值有误)
-            if (currentValues.symbol && currentValues.symbol.length === 1) {
-                const targetSymbol = list.find(s => s.code === currentValues.symbol[0]);
-                if (targetSymbol) {
-                    form.setFieldsValue({ contract_multiplier: targetSymbol.multiplier });
-                }
-            }
-            fetchQuote(currentValues.symbol);
-        } else {
-            // Initialize with futures
-            switchSymbols(marketType, marketType === 'stock' ? sList : fList);
-        }
-      } catch (err) {
-        if (!active) return;
-        console.error(err);
-        message.error('无法连接到后端服务获取品种数据');
-      }
-    };
-    fetchData();
-    
-    return () => { active = false; cancelQuote(); };
-  }, [cancelQuote, defaultDateRange, fetchQuote, form, setSymbols, switchSymbols]);
+  const { futuresList, stockList, quoteInfo, fetchQuote, switchSymbols, selectSymbol } = useSymbolCatalog({
+    form, symbols, setSymbols, savedFormValues, defaultDateRange,
+  });
 
   const onContractChange = selection => {
     const months = contracts.change(selection);
@@ -175,23 +60,7 @@ const BacktestPage = () => {
 
   const onSymbolChange = (value) => {
     contracts.clear();
-    // value 是数组
-    if (Array.isArray(value) && value.length > 0) {
-        // 取最后一个选中的作为参考来设置乘数
-        const lastSelected = value[value.length - 1];
-        const selected = symbols.find(s => s.code === lastSelected);
-        if (selected) {
-            form.setFieldsValue({ contract_multiplier: selected.multiplier });
-        }
-        // 如果只选了一个，获取行情；否则清空行情面板以免混淆
-        if (value.length === 1) {
-            fetchQuote(lastSelected);
-        } else {
-            fetchQuote(null);
-        }
-    } else {
-        fetchQuote(null);
-    }
+    selectSymbol(value);
     setSavedFormValues(form.getFieldsValue());
   };
 
@@ -472,52 +341,15 @@ const BacktestPage = () => {
             </Col>
             
             <Col ref={resultsRef} role="region" aria-label="策略回测结果" tabIndex={0} span={isFullScreen ? 24 : 18} style={{ height: '100%', minHeight: 0, minWidth: 0, overflow: 'auto' }}>
-            {loading && activeRun ? <BacktestLoading run={activeRun} /> : runError ? (
-                <Alert type="error" showIcon message="回测失败" description={runError} />
-            ) : results ? (
-                <Suspense fallback={<Skeleton active />}>{results.isBatch ? (
-                    <BatchBacktestResult
-                        results={results}
-                        symbols={symbols}
-                        isFullScreen={isFullScreen}
-                        onToggleFullScreen={() => setIsFullScreen(!isFullScreen)}
-                    />
-                ) : (
-                    <SingleBacktestResult results={results} />
-                )}</Suspense>
-            ) : (
-                <div style={{ 
-                    height: '100%', 
-                    display: 'flex', 
-                    justifyContent: 'center', 
-                    alignItems: 'center',
-                    padding: 24,
-                }}>
-                    <div style={{
-                        maxWidth: 520,
-                        width: '100%',
-                        background: 'var(--bg-hero)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 18,
-                        padding: '36px 32px',
-                        textAlign: 'center',
-                        boxShadow: 'var(--shadow-card)',
-                    }}>
-                        <div style={{ width: 58, height: 58, margin: '0 auto 16px', borderRadius: 16, background: 'var(--brand-soft)', border: '1px solid var(--brand-border)', display: 'grid', placeItems: 'center', fontSize: 26, color: 'var(--brand)' }}>
-                            <LineChartOutlined />
-                        </div>
-                        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>策略回测可视化工作台</div>
-                        <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 20 }}>
-                            支持多品种 × 多策略组合回测、具体合约日期设置、水下回撤分析及 K 线信号标注。请在左侧完成配置后点击「开始回测」。
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 12, color: 'var(--text-muted)', flexWrap: 'wrap' }}>
-                            <span><DashboardOutlined style={{ marginRight: 4, color: 'var(--brand)' }} />多维绩效</span>
-                            <span><LineChartOutlined style={{ marginRight: 4, color: 'var(--brand)' }} />权益与回撤联动</span>
-                            <span><SafetyCertificateOutlined style={{ marginRight: 4, color: 'var(--brand)' }} />保证金口径</span>
-                        </div>
-                    </div>
-                </div>
-            )}
+                <BacktestResultPanel
+                    results={results}
+                    symbols={symbols}
+                    loading={loading}
+                    activeRun={activeRun}
+                    runError={runError}
+                    isFullScreen={isFullScreen}
+                    onToggleFullScreen={() => setIsFullScreen(!isFullScreen)}
+                />
             </Col>
         </Row>
     </div>
