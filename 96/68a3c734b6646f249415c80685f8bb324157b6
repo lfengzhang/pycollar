@@ -1,0 +1,92 @@
+web/src/pages/AGradeBacktest/index.jsx
+  s_11fca547a882be::t_3dd510ad12232b 40,42-44
+  s_11fca547a882be::t_01e56973944abe 39,41
+web/src/pages/AGradeBacktest/agradeFormat.js
+  s_11fca547a882be::t_eeb3683a07785c 1-46
+server/routers/backtest.py
+  s_11fca547a882be::t_c9d448dd854344 1,5,9
+web/src/pages/Backtest/index.jsx
+  s_11fca547a882be::t_373960fc000d2a 52
+  s_11fca547a882be::t_b3a01a38521a89 344-352
+  s_11fca547a882be::t_3f63d0b8d65c35 63
+  s_11fca547a882be::t_adbdd8e9aa1c8a 1-2,7,14,19-21
+  s_11fca547a882be::t_ed531dd92a50ab 46,51,53
+web/src/pages/Backtest/BacktestEmptyState.jsx
+  s_11fca547a882be::t_7e458cfa82e109 1-38
+server/core/report_contract.py
+  s_11fca547a882be::t_fa4ff4c610b205 1-51
+server/core/accounting.py
+  s_11fca547a882be::t_72df9f68346376 129-169
+tests/test_market_cache.py
+  s_11fca547a882be::t_c2450093a33a71 357
+  s_11fca547a882be::t_7d4c52cbdd85d3 362
+  s_11fca547a882be::t_b57082aaa6a26f 382
+  s_11fca547a882be::t_c77ca123f970c2 15
+web/src/pages/Backtest/BacktestResultPanel.jsx
+  s_11fca547a882be::t_d779024c0512f5 1-30
+web/src/pages/AGradeBacktest/inspector.jsx
+  s_11fca547a882be::t_df094170397d6e 5,7,27
+  s_11fca547a882be::t_9ddcc8c785cf9f 1-4,6,8-26,28-81
+README.md
+  s_11fca547a882be::t_766fdeae35884b 34-35
+  s_11fca547a882be::t_a37b22aabe4245 130
+server/core/symbols.py
+  s_11fca547a882be::t_dc172e5aaf4154 1-74
+server/core/keep_simple_v2_report.py
+  s_11fca547a882be::t_df216521f3b581 161,174
+  s_11fca547a882be::t_040c9ce386c8a6 17
+tests/test_report_contract.py
+  s_11fca547a882be::t_2301c404c23b34 1-40
+server/main.py
+  s_11fca547a882be::t_bebfaeed6ceb65 13
+  s_11fca547a882be::t_83d693552caf07 20
+web/src/pages/Backtest/useSymbolCatalog.js
+  s_11fca547a882be::t_eea74c2a958791 9
+  s_11fca547a882be::t_d9337805983560 124,131
+  s_11fca547a882be::t_ff530702befda4 1-8,10-123,125-130,132-134
+server/core/a_grade_backtest.py
+  s_11fca547a882be::t_d34bd7d50e2ba1 431,459
+  s_11fca547a882be::t_dd60bb5df9349e 14
+tests/test_platform_reliability.py
+  s_11fca547a882be::t_f2118b0754da27 198
+  s_11fca547a882be::t_7691d49adacce8 143
+  s_11fca547a882be::t_df0707fb6eab9f 169
+  s_11fca547a882be::t_e03c6fc39b5e42 12
+  s_11fca547a882be::t_e015e38d503c0c 174
+  s_11fca547a882be::t_29164d109be73e 159,178
+  s_11fca547a882be::t_75fd15b78264e4 177,203
+  s_11fca547a882be::t_9f0bae540aa18f 110-111,117,123
+server/core/engine.py
+  s_11fca547a882be::t_ce42a652e2228a 145-153
+  s_11fca547a882be::t_9f31541f09d84f 111
+  s_11fca547a882be::t_bc679df7ddf5e3 20
+  s_11fca547a882be::t_3f0adc847d5f9e 6
+  s_11fca547a882be::t_1124f6492a8382 383
+  s_11fca547a882be::t_a937d7a1aa96ce 389
+  s_11fca547a882be::t_bee653101f636c 255
+  s_11fca547a882be::t_e0f88c9f2928a4 21
+  s_11fca547a882be::t_a003bebbb8b79c 50-70
+  s_11fca547a882be::t_ad50f8c238948b 258-261,277
+server/routers/archive.py
+  s_11fca547a882be::t_aa12d548081c46 1-3,5-151
+  s_11fca547a882be::t_a2514b3f890d8b 4
+server/routers/market.py
+  s_11fca547a882be::t_63f01b69159914 15
+  s_11fca547a882be::t_1e463bd527dca2 64-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "9668a3c734b6646f249415c80685f8bb324157b6",
+  "prompts": {},
+  "sessions": {
+    "s_11fca547a882be": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_jgih1hlgpguu",
+        "model": "DeepSeek-V4.1-Flash"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
