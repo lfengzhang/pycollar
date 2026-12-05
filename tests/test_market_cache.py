@@ -12,6 +12,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
 from core import market_cache as mc, tq_provider as tq, data_loader, engine
+from routers import market
 
 
 def frame(dates, price=100, complete=True):
@@ -351,45 +352,41 @@ class CatalogEndpointTests(unittest.TestCase):
     setUp = MarketCacheTests.setUp
 
     def test_stock_endpoint_caches_complete_response_and_recovers_from_first_failure(self):
-        import main
         load = Mock(side_effect=[None, pd.DataFrame([{'code': '600000', 'name': 'Example'}])])
-        with patch.object(main, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=100):
-            fallback = main.get_symbols('stock')
+        with patch.object(market, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=100):
+            fallback = market.get_symbols('stock')
             self.assertGreater(len(fallback['stocks']), 6)
-            main.get_symbols('stock')
+            market.get_symbols('stock')
         self.assertEqual(load.call_count, 1)
-        with patch.object(main, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=161):
-            recovered = main.get_symbols('stock')
-            repeated = main.get_symbols('stock')
+        with patch.object(market, 'get_all_stock_info', load), patch.object(mc.time, 'time', return_value=161):
+            recovered = market.get_symbols('stock')
+            repeated = market.get_symbols('stock')
         self.assertEqual(len(recovered['stocks']), 7)
         self.assertEqual(repeated, recovered)
         self.assertEqual(load.call_count, 2)
         self.assertEqual(recovered['stocks'][-1]['code'], 'sh600000')
 
     def test_contract_catalog_is_cached_per_product_and_invalid_queries_do_not_load(self):
-        import main
-        with patch.object(main, 'fetch_tq_contracts', return_value=[{'value': '2605'}]) as load:
-            main.get_futures_contracts('JM0')
-            main.get_futures_contracts('jm0')
+        with patch.object(market, 'fetch_tq_contracts', return_value=[{'value': '2605'}]) as load:
+            market.get_futures_contracts('JM0')
+            market.get_futures_contracts('jm0')
             self.assertEqual(load.call_count, 1)
-            main.get_futures_contracts('RB0')
+            market.get_futures_contracts('RB0')
             self.assertEqual(load.call_count, 2)
-            with self.assertRaises(main.HTTPException):
-                main.get_futures_contracts('JM2605')
+            with self.assertRaises(market.HTTPException):
+                market.get_futures_contracts('JM2605')
             self.assertEqual(load.call_count, 2)
 
     def test_futures_symbols_have_separate_persistent_cache(self):
-        import main
-        with patch.object(main, '_build_symbols', wraps=main._build_symbols) as build:
-            first = main.get_symbols('futures')
-            self.assertEqual(main.get_symbols('futures'), first)
+        with patch.object(market, '_build_symbols', wraps=market._build_symbols) as build:
+            first = market.get_symbols('futures')
+            self.assertEqual(market.get_symbols('futures'), first)
             self.assertEqual(build.call_count, 1)
             self.assertGreater(len(first['futures']), 20)
 
     def test_futures_catalog_refreshes_old_silver_label(self):
-        import main
         self.cache.resource('symbols:v1:futures', lambda: {'futures': [{'code': 'AG0', 'name': 'AG (白银)'}]})
-        rows = main.get_symbols('futures')['futures']
+        rows = market.get_symbols('futures')['futures']
         silver, = (row for row in rows if row['code'] == 'AG0')
         self.assertEqual(silver['name'], 'AG (沪银 / 白银)')
 

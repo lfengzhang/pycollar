@@ -14,6 +14,34 @@ export const formatNumber = (value, digits = 2) => {
 export const formatPercent = value => finiteNumber(value) === null ? '—' : `${formatNumber(value)}%`;
 export const valueColor = value => finiteNumber(value) === null || Number(value) === 0 ? '#64748b' : Number(value) > 0 ? '#dc4b57' : '#17a078';
 
+// Backend `return_rate` is the reference value; only derive it for legacy
+// records that predate the metrics columns.
+export function accountReturn(metrics = {}) {
+    const cash = finiteNumber(metrics.initial_cash);
+    const profit = finiteNumber(metrics.net_profit);
+    return cash > 0 && profit !== null ? profit / cash * 100 : finiteNumber(metrics.return_rate);
+}
+
+function runningPeakDrawdown(values, initialCash) {
+    let peak = finiteNumber(initialCash);
+    return values.map(value => {
+        if (value !== null && value > peak) peak = value;
+        return peak > 0 && value !== null ? (peak - value) / peak * 100 : 0;
+    });
+}
+
+// Equity and running drawdown from one pass over the curve; drawdown is a
+// positive percentage so callers can flip it for chart axes.
+export function equityDrawdownSeries(curve = [], initialCash) {
+    const items = Array.isArray(curve) ? curve : [];
+    const values = items.map(point => finiteNumber(point?.value));
+    // Missing points plot as zero, matching the chart's historical behaviour.
+    const drawdowns = runningPeakDrawdown(values.map(value => value ?? 0), initialCash);
+    return values.map((value, index) => ({
+        date: items[index]?.date || '', value, drawdown: drawdowns[index],
+    }));
+}
+
 function savedTimestamp(value) {
     if (!value) return null;
     const raw = String(value).replace(' ', 'T');
@@ -33,7 +61,7 @@ export function normalizeHistoryRecord(record) {
     const netProfit = finiteNumber(record.net_profit);
     const finalValue = finiteNumber(record.final_value);
     const initialCash = finiteNumber(record.initial_cash) ?? (finalValue !== null && netProfit !== null ? finalValue - netProfit : null);
-    const returnPct = netProfit !== null && initialCash > 0 ? netProfit / initialCash * 100 : finiteNumber(record.return_rate);
+    const returnPct = accountReturn({ net_profit: netProfit, initial_cash: initialCash, return_rate: record.return_rate });
     const savedAt = savedTimestamp(record.timestamp);
     return {
         ...record, netProfit, finalValue, initialCash, returnPct,

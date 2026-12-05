@@ -1,5 +1,4 @@
-import { finiteNumber } from './backtestAnalytics.js';
-import { accountReturn } from './contractEstimate.js';
+import { accountReturn, finiteNumber } from './backtestAnalytics.js';
 
 export function batchReportRows(items = []) {
     return items.map((item,index) => {

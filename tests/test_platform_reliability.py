@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
-import main
-from routers import backtest
+from server import main as app_module
+from routers import backtest, strategy_tools
 from core.optimizer import StrategyOptimizer
 
 
@@ -174,24 +174,24 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(len(backtest.get_backtest_detail(records[0]['id'], self.db)['detail_data']['large']), 1000)
 
     def test_blocking_handlers_are_threadpool_routes(self):
-        for handler in (main.scan_strategy, backtest.save_backtest_result, backtest.list_backtests,
-                        backtest.get_backtest_detail, backtest.delete_backtest, main.get_strategy_code):
+        for handler in (strategy_tools.scan_strategy, backtest.save_backtest_result, backtest.list_backtests,
+                        backtest.get_backtest_detail, backtest.delete_backtest, strategy_tools.get_strategy_code):
             self.assertFalse(inspect.iscoroutinefunction(handler))
 
     def test_strategy_code_and_dkx_exports_remain_available(self):
         from core import strategy
         for symbol in ('DKX', 'DKXStrategy', 'DKXFixedTPSLStrategy', 'DKXPartialTakeProfitStrategy'):
             self.assertTrue(hasattr(strategy, symbol))
-        payload = main.get_strategy_code()
+        payload = strategy_tools.get_strategy_code()
         self.assertEqual(payload['module'], 'strategy.py')
         self.assertIn('TrendFollowingStrategy', payload['code'])
-        dkx_payload = main.get_strategy_code('strategy_dkx.py')
+        dkx_payload = strategy_tools.get_strategy_code('strategy_dkx.py')
         self.assertEqual(dkx_payload['module'], 'strategy_dkx.py')
         self.assertIn('class DKXStrategy', dkx_payload['code'])
         self.assertIn('class DKXFixedTPSLStrategy', dkx_payload['code'])
         self.assertTrue(any(item['key'] == 'strategy_dkx.py' for item in dkx_payload['modules']))
         with self.assertRaises(HTTPException) as raised:
-            main.get_strategy_code('../main.py')
+            strategy_tools.get_strategy_code('../main.py')
         self.assertEqual(raised.exception.status_code, 400)
 
     def test_database_failure_rolls_back(self):

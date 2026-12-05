@@ -1,15 +1,14 @@
-import { finiteNumber, normalizedEquity, tradingTimestamp } from './backtestAnalytics.js';
-import { accountReturn } from './contractEstimate.js';
+import { accountReturn, equityDrawdownSeries, finiteNumber, normalizedEquity, tradingTimestamp } from './backtestAnalytics.js';
 
 export function drawdownCurve(data) {
-    let peak = finiteNumber(data.metrics?.initial_cash);
-    if (!(peak > 0)) return [];
-    const points = (data.equity_curve || []).map(point => [tradingTimestamp(point.date), finiteNumber(point.value)])
-        .filter(([time,value]) => time !== null && value !== null).sort((a,b)=>a[0]-b[0]);
-    return points.map(([time, value]) => {
-        peak = Math.max(peak, value);
-        return [time, (peak - value) / peak * 100];
-    });
+    const cash = finiteNumber(data.metrics?.initial_cash);
+    if (!(cash > 0)) return [];
+    const curve = [...(data.equity_curve || [])].sort(
+        (a, b) => (tradingTimestamp(a?.date) ?? Infinity) - (tradingTimestamp(b?.date) ?? Infinity));
+    return equityDrawdownSeries(curve, cash)
+        .map(({ date, value, drawdown }) => [tradingTimestamp(date), value, drawdown])
+        .filter(([time, value]) => time !== null && value !== null)
+        .map(([time, , drawdown]) => [time, drawdown]);
 }
 
 export function buildBatchAnalysis(items = []) {

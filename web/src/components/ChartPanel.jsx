@@ -5,6 +5,7 @@ import { getChartPalette } from '../utils/chartTheme';
 import { getProfitDistributionOption } from '../utils/profitDistribution';
 import { buildMovingAverageSeries } from '../utils/chartMovingAverages';
 import { buildKlineIndicatorPanels } from '../utils/klineIndicators';
+import { equityDrawdownSeries } from '../utils/backtestAnalytics';
 import ThemedChart from './ThemedChart';
 
 const ChartPanel = ({ chartType, results, onChartClick, visibleBars, height }) => {
@@ -22,19 +23,13 @@ const ChartPanel = ({ chartType, results, onChartClick, visibleBars, height }) =
   const equityStats = useMemo(() => {
     if (!equityCurve.length) return null;
     const initialCash = Number(data.metrics?.initial_cash) || Number(equityCurve[0]?.value) || 0;
-    let peak = initialCash;
-    const values = [];
-    const drawdowns = [];
-    const datesList = [];
-    for (const item of equityCurve) {
-      const val = Number(item?.value ?? 0);
-      if (val > peak) peak = val;
-      const dd = peak > 0 ? -((peak - val) / peak) * 100 : 0;
-      datesList.push(item?.date || '');
-      values.push(Number(val.toFixed(2)));
-      drawdowns.push(Number(dd.toFixed(2)));
-    }
-    return { initialCash, values, drawdowns, datesList };
+    const series = equityDrawdownSeries(equityCurve, initialCash);
+    return {
+      initialCash,
+      values: series.map(({ value }) => Number((value ?? 0).toFixed(2))),
+      drawdowns: series.map(({ drawdown }) => Number((-drawdown).toFixed(2))),
+      datesList: series.map(({ date }) => date),
+    };
   }, [equityCurve, data.metrics?.initial_cash]);
 
   const option = useMemo(() => {
