@@ -25,9 +25,9 @@ const MarketQuoteBar = () => {
         request.current = controller;
         setLoading(true);
         setError('');
-        // Never leave an earlier successful price labeled current while a
-        // refresh is pending or has failed.
-        setData(null);
+        // Keep the last successful snapshot visible (with its own timestamps and
+        // an explicit "更新中/刷新失败" tag) instead of blanking the panel while
+        // the MCP refresh runs.
         try {
             const response = await axios.get('/api/market/quotes', {
                 params: { refresh }, signal: controller.signal, timeout: 75000,
@@ -60,12 +60,13 @@ const MarketQuoteBar = () => {
             {instruments.map(instrument => {
                 const quote = data?.quotes.find(item => item.code === instrument.code);
                 const precision = quote?.precision ?? 3;
-                const status = loading ? '获取中' : quote?.status === 'stale' ? '上次报价' : quote?.status === 'error' ? '连接异常' : quote?.delayed ? '报价较早' : quote?.cached ? '缓存' : quote ? '已更新' : '待获取';
+                const showingOld = Boolean(data) && (loading || Boolean(error) || quote?.status === 'stale');
+                const status = loading ? (data ? '更新中' : '获取中') : error ? '刷新失败' : quote?.status === 'stale' ? '上次报价' : quote?.status === 'error' ? '连接异常' : quote?.delayed ? '报价较早' : quote?.cached ? '缓存' : quote ? '已更新' : '待获取';
                 return <Col xs={24} md={12} xl={8} key={instrument.code}>
                     <Card size="small" className="market-quote-card" title={<Space><span>{instrument.name}</span><Typography.Text type="secondary">{instrument.code}</Typography.Text></Space>}
-                        extra={<Tag color={quote?.status === 'stale' || quote?.delayed ? 'orange' : quote?.status === 'error' ? 'red' : undefined}>{status}</Tag>}>
+                        extra={<Tag color={loading && data ? 'processing' : quote?.status === 'stale' || quote?.delayed ? 'orange' : quote?.status === 'error' || error ? 'red' : undefined}>{status}</Tag>}>
                         <div className="market-quote-price">
-                            <Statistic title={quote?.status === 'stale' ? '上次获取的价格' : '最新报价'} value={quote?.close ?? '—'} precision={precision} valueStyle={{ color: color(quote?.ups_price), fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} suffix={quote?.close != null ? <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{quote.unit || instrument.unit}</span> : null} />
+                            <Statistic title={showingOld ? '上次获取的价格' : '最新报价'} value={quote?.close ?? '—'} precision={precision} valueStyle={{ color: color(quote?.ups_price), fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} suffix={quote?.close != null ? <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{quote.unit || instrument.unit}</span> : null} />
                             <div className="market-quote-change" style={{ color: color(quote?.ups_price) }}>
                                 <Tag color={quote?.ups_price > 0 ? 'red' : quote?.ups_price < 0 ? 'green' : 'default'} style={{ margin: 0, fontWeight: 600 }}>
                                     {signed(quote?.ups_price, precision)} ({signed(quote?.ups_percent)}{quote?.ups_percent != null ? '%' : ''})
