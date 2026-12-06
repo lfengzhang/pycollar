@@ -33,6 +33,16 @@ export default defineConfig([
         languageOptions: { globals: globals.node },
     },
     {
+        files: ['tests/components/**/*.{js,jsx}'],
+        languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },
+        plugins: { react },
+        rules: {
+            'react/jsx-uses-react': 'error',
+            'react/jsx-uses-vars': 'error',
+            'react/jsx-no-undef': 'error',
+        },
+    },
+    {
         files: ['**/*.{ts,tsx}'],
         extends: [js.configs.recommended, tseslint.configs.recommended],
         languageOptions: { globals: globals.node },

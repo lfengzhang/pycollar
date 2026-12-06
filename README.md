@@ -114,7 +114,7 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 时间统一转换为北京时间。分钟线按 K 线起点加周期判断完成；日线保守地以对应日期 15:15 为完成界限，盘中不使用当日未结束日线。
 分钟线日期筛选按北京时间自然日，夜盘以图中实际时间显示。开始日期最多容许 5 个自然日的休市间隔；更大的覆盖缺口会拒绝回测。
 
-验证命令：`python -m unittest discover -s tests -v`；前端 `cd web` 后运行 `npm test` 和 `npm run build`。`npm test` 自动枚举测试文件，兼容 Windows。
+验证命令：`python -m unittest discover -s tests -v`；前端 `cd web` 后运行 `npm test`（纯函数）、`npm run test:ui`（组件测试）、`npm run test:all`（两者）和 `npm run build`。`npm test` 自动枚举测试文件，兼容 Windows。
 尚未配置账号时可以验证配置提示和测试；真实行情连接需要在本地填写有效凭据后验证。
 
 ### 2. 启动前端界面

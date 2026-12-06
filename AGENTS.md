@@ -68,7 +68,8 @@ python -m unittest discover -s tests -v      # 当前 506 个测试
 
 # 前端
 cd web
-npm test                                     # 当前 162 个测试
+npm test                                     # 当前 166 个纯函数测试
+npm run test:ui                              # 当前 4 个组件测试（Vitest + jsdom）
 npm run build
 npm run lint                                 # 目标 0 error
 ```
@@ -84,7 +85,7 @@ npm run lint                                 # 目标 0 error
 
 ## 当前状态（2026-12-06）
 
-- 完成四轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限；补 `bar_clock` / `daily_macd` / `backtest_market` 时间语义测试与前后端批量大小一致性测试，股票取数异常统一为可读 `ValueError`；前端策略能力分类收敛到 `strategyManifest.js`（双均线/DKX/MA144/仓位控制单一清单）并补分区测试。
+- 完成五轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限；补 `bar_clock` / `daily_macd` / `backtest_market` 时间语义测试与前后端批量大小一致性测试，股票取数异常统一为可读 `ValueError`；前端策略能力分类收敛到 `strategyManifest.js`（双均线/DKX/MA144/仓位控制单一清单）并补分区测试；策略默认值集中到 `strategyManifest.STRATEGY_DEFAULT_PARAMS`，表单默认值与构造器回退加一致性测试；报价面板刷新时保留上次快照并标注“更新中/刷新失败”；引入 Vitest + jsdom 组件测试（4 个）与独立 `npm run test:ui`。
 - 接口层与引擎已完成一轮重构：`server/main.py` 只做装配，路由按领域拆分；引擎入口拆成 `_setup_run` / `_prepare_market` / `_build_data_feed` / `_build_payload` 等阶段。
 - 前端回测页与 A 级页已完成组件拆分；模拟盘页仍是耦合的回放状态机，进一步拆分需先做 reducer 化。
 - macOS 可用：`start.command`、`requirements-mac.txt`；掘金在非 Windows 禁用。

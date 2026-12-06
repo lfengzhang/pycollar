@@ -5,7 +5,7 @@
 | 平台 | Python | Node | 依赖来源 | 状态 |
 |---|---|---|---|---|
 | Windows x64 | 3.13 | 22+ | `requirements-lock.txt` | 项目原有验证环境 |
-| macOS arm64 | 3.12.13 | 26.8.1（22+ 即可） | `requirements-mac.txt` | 2026-12 实测：506 后端测试、162 前端测试、build/lint 通过 |
+| macOS arm64 | 3.12.13 | 26.8.1（22+ 即可） | `requirements-mac.txt` | 2026-12 实测：506 后端测试、166 前端单元测试 + 4 组件测试、build/lint 通过 |
 
 直接依赖固定版本在 `requirements.txt`；`server/requirements.txt` 引用它。掘金 SDK 单独放在 `requirements-gm.txt`，仅 Windows 可装。
 
@@ -69,7 +69,8 @@ python -m unittest discover -s tests -v
 
 # 前端
 cd web
-npm test          # node --test，自动枚举 tests/*.test.js
+npm test          # node --test，自动枚举 tests/*.test.js（纯函数/数据层）
+npm run test:ui   # Vitest + jsdom，运行 tests/components/*.test.jsx
 npm run build
 npm run lint
 ```
@@ -77,7 +78,8 @@ npm run lint
 当前基线：
 
 - 后端 506 个测试。
-- 前端 162 个测试。
+- 前端 166 个纯函数测试；另有 4 个组件测试（`npm run test:ui`）。
+- 组件测试依赖 `vitest`、`jsdom`、`@testing-library/react`，只放在 devDependencies；`npm run test:all` 依次跑两套。
 - `npm run lint` 0 error；现有 warning 属于历史 Hook 依赖提示，不要为了消 warning 改动业务逻辑。
 
 结构性改动（引擎、路由、结果字段、行情源）必须全跑；纯样式可只跑 `build`/`lint`。
