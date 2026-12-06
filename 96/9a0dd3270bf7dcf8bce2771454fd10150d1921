@@ -1,0 +1,21 @@
+server/core/history.py
+  s_d71b3f63c85e14::t_8c480b450dd984 10-12
+docs/decisions.md
+  s_d71b3f63c85e14::t_8c480b450dd984 106-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "969a0dd3270bf7dcf8bce2771454fd10150d1921",
+  "prompts": {},
+  "sessions": {
+    "s_d71b3f63c85e14": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-d506e3a3-ce33-45b7-afb7-133883ae8bc8",
+        "model": "claude-deepseek-v4.1-flash[1M]"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
