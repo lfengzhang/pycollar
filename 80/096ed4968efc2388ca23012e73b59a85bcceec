@@ -1,0 +1,92 @@
+web/src/utils/backtestAnalytics.js
+  s_d71b3f63c85e14::t_0595f39c6416f4 25-32
+server/core/optimizer.py
+  s_d71b3f63c85e14::t_ed66767664567e 1,10-11,101,128,142,152
+docs/architecture.md
+  s_d71b3f63c85e14::t_894f5af5dc35ec 10,44,51,63,81,119,127-128,138,140,151
+  s_d71b3f63c85e14::t_dca64a79f1727a 40
+server/core/data_loader.py
+  s_d71b3f63c85e14::t_6fa1bf76711a12 137-139
+  s_d71b3f63c85e14::t_1c7b654a0a177b 140-141
+  s_d71b3f63c85e14::t_937dc5697b07ed 292
+  s_d71b3f63c85e14::t_5a25df6b93bb09 64
+  s_d71b3f63c85e14::t_ce22bc53c19739 11-33
+  s_d71b3f63c85e14::t_c69532d84426f8 41
+  s_d71b3f63c85e14::t_9a7641b6875226 110-115,122,129,132
+AGENTS.md
+  s_d71b3f63c85e14::t_899eeab5cca2b8 70
+  s_d71b3f63c85e14::t_18b172f537602b 66,79,86
+tests/test_stock_completion.py
+  s_d71b3f63c85e14::t_c0b99ca7e5e53a 1-79,81-82,85-88
+  s_d71b3f63c85e14::t_73717acfe55004 80,83-84
+docs/development.md
+  s_d71b3f63c85e14::t_899eeab5cca2b8 80
+  s_d71b3f63c85e14::t_18b172f537602b 8,79
+server/routers/market.py
+  s_d71b3f63c85e14::t_ed66767664567e 3,22,107
+tests/test_strategy_registry.py
+  s_d71b3f63c85e14::t_531d2f657e8b98 1-57
+tests/test_app_lifecycle.py
+  s_d71b3f63c85e14::t_79ba7a2c4627d3 1-37
+server/routers/archive.py
+  s_d71b3f63c85e14::t_9a2a55c8b4b9ca 65-66,68-70
+server/core/backtest_market.py
+  s_d71b3f63c85e14::t_aedcd2b7047165 24-40,48-54
+  s_d71b3f63c85e14::t_bc7aa7fcd8237f 3
+  s_d71b3f63c85e14::t_49d73f6734bb40 74
+web/tests/backtestAnalytics.test.js
+  s_d71b3f63c85e14::t_234859de8dbe7f 130-134,136-138
+  s_d71b3f63c85e14::t_a7c5f787afe7bb 4
+  s_d71b3f63c85e14::t_c85b634526ed7d 135
+server/routers/backtest.py
+  s_d71b3f63c85e14::t_3e857e5c24d3d1 93-95
+  s_d71b3f63c85e14::t_9bdf925010f45a 137
+  s_d71b3f63c85e14::t_620ce7e5b575e2 71-73
+  s_d71b3f63c85e14::t_47a5b282f44ec1 17
+server/routers/a_grade.py
+  s_d71b3f63c85e14::t_1d6d91bdf92cff 11,17-21,26
+server/core/symbols.py
+  s_d71b3f63c85e14::t_ed66767664567e 2-3,8-9,35
+tests/test_migrations.py
+  s_d71b3f63c85e14::t_a798aa4f498432 1-43,47-55,58-65
+  s_d71b3f63c85e14::t_aea25dc66a894b 44-46,56-57
+server/main.py
+  s_d71b3f63c85e14::t_d011e2c7e381ab 4,17-21,24-43,47
+tests/test_request_defaults.py
+  s_d71b3f63c85e14::t_36390ad9984b73 1-37
+web/src/components/ChartPanel.jsx
+  s_d71b3f63c85e14::t_91b5894376b410 8
+  s_d71b3f63c85e14::t_0b5964eb8aa7a9 59,63
+WEEKLY_FEATURE_UPDATE.md
+  s_d71b3f63c85e14::t_899eeab5cca2b8 3-4
+tests/test_archive_list.py
+  s_d71b3f63c85e14::t_2e8e29b760b6fb 1-40
+server/core/strategy.py
+  s_d71b3f63c85e14::t_32af1fdd06ec3e 701-710
+server/core/migrations.py
+  s_d71b3f63c85e14::t_9b3650e27d876b 3,6-7,38-40,44-45,47-55,57
+tests/test_warmup.py
+  s_d71b3f63c85e14::t_7311a0d0138686 1-5,8-9,17-19,24-25,27-28,33-35,38-45
+  s_d71b3f63c85e14::t_0b54405374333f 6-7,10-11,13-16,20,31
+  s_d71b3f63c85e14::t_c9d06c8156fb90 12,21-23,26,29-30,32,36-37
+server/core/constants.py
+  s_d71b3f63c85e14::t_9c4bef57fd26a5 4-7
+docs/decisions.md
+  s_d71b3f63c85e14::t_11e6dd11f07cab 17,25,94-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "80096ed4968efc2388ca23012e73b59a85bcceec",
+  "prompts": {},
+  "sessions": {
+    "s_d71b3f63c85e14": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-d506e3a3-ce33-45b7-afb7-133883ae8bc8",
+        "model": "claude-deepseek-v4.1-flash[1M]"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
