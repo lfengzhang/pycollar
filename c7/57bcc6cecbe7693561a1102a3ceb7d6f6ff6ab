@@ -1,0 +1,19 @@
+web/src/pages/RecentNews/MarketQuoteBar.jsx
+  s_d71b3f63c85e14::t_d45ed4aee03f3a 28-30,63-64,67,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c757bcc6cecbe7693561a1102a3ceb7d6f6ff6ab",
+  "prompts": {},
+  "sessions": {
+    "s_d71b3f63c85e14": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-d506e3a3-ce33-45b7-afb7-133883ae8bc8",
+        "model": "claude-deepseek-v4.1-flash[1M]"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
