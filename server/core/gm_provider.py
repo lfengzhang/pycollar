@@ -15,6 +15,7 @@ from .market_worker import request_scoped_worker
 
 ROOT = Path(__file__).resolve().parents[2]
 GM_PYTHON = ROOT / '.venv' / 'gm-runtime' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+SUPPORTED = os.name == 'nt'
 PERIODS = {'1': '60s', '5': '300s', '15': '900s', '30': '1800s', '60': '3600s', 'daily': '1d', 'weekly': '1d'}
 DAILY_HISTORY_DAYS = 432
 
@@ -27,7 +28,14 @@ def provider_status():
     root = GM_PYTHON.parent.parent
     modules = [root / 'Lib' / 'site-packages' / 'gm' / 'api' / '__init__.py']
     modules.extend(root.glob('lib/python*/site-packages/gm/api/__init__.py'))
-    return {'configured': bool(credential()), 'installed': GM_PYTHON.exists() and any(path.exists() for path in modules)}
+    return {'configured': bool(credential()), 'supported': SUPPORTED,
+            'installed': SUPPORTED and GM_PYTHON.exists() and any(path.exists() for path in modules)}
+
+
+def require_supported():
+    """The GM SDK ships Windows wheels only and needs the Windows terminal."""
+    if not SUPPORTED:
+        raise ValueError('掘金量化仅支持 Windows 平台，请改用天勤、通达信或原有行情')
 
 
 def gm_symbol(symbol, data_source='main', market_type='futures'):
@@ -57,6 +65,7 @@ def gm_symbol(symbol, data_source='main', market_type='futures'):
 
 
 def run_worker(request):
+    require_supported()
     token = credential()
     if not token:
         raise ValueError('尚未配置掘金 Token，请在项目根目录 .env 设置 GM_TOKEN')

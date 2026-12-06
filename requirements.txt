@@ -1,4 +1,5 @@
-# Direct dependencies pinned to the tested environment.
+# Direct dependencies for Windows and macOS.
+# 掘金 SDK 仅支持 Windows，单独见 requirements-gm.txt；macOS 完整已验证快照见 requirements-mac.txt。
 numpy==2.5.4
 pandas==3.0.6
 backtrader==1.9.78.123

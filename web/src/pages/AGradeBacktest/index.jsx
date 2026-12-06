@@ -29,6 +29,7 @@ import axios from '../../utils/api.js';
 import { backtestErrorMessage } from '../../utils/backtestTask.js';
 import { contractWindow, filterContractMonthOptions } from '../../utils/contractBacktest';
 import { useContractCatalog } from '../../hooks/useContractCatalog';
+import { useDataProviders } from '../../hooks/useDataProviders';
 import { DEFAULT_FIXED_LOTS, DEFAULT_INITIAL_CASH } from '../../utils/tradingDefaults';
 import { useBacktest } from '../../context/BacktestContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -53,6 +54,21 @@ export default function AGradeBacktestPage() {
   const { only159Contracts } = useBacktest();
   const product = Form.useWatch('product', form);
   const provider = Form.useWatch('data_provider', form) || 'tqsdk';
+  const providers = useDataProviders();
+  const gmSupported = providers.gm?.supported !== false;
+  const providerOptions = useMemo(() => PROVIDERS.map(item =>
+    item.value === 'gm' && !gmSupported
+      ? { ...item, label: '掘金量化（仅 Windows）', disabled: true }
+      : item), [gmSupported]);
+  const warnedGm = useRef(false);
+  useEffect(() => {
+    if (gmSupported !== false || provider !== 'gm') return;
+    form.setFieldValue('data_provider', 'tqsdk');
+    if (!warnedGm.current) {
+      warnedGm.current = true;
+      message.warning('掘金量化仅支持 Windows，已切换为天勤行情');
+    }
+  }, [gmSupported, provider, form]);
   const catalog = useContractCatalog(product, provider);
 
   const [futuresList, setFuturesList] = useState([]);
@@ -375,7 +391,7 @@ export default function AGradeBacktestPage() {
                 futuresList.map((item) => ({ value: item.code, label: item.name })) :
                 QUICK_PRESETS.map((preset) => ({ value: preset.product, label: preset.label }))}/>
             </Form.Item>
-            <Form.Item name="data_provider" label="行情源"><Select options={PROVIDERS}/></Form.Item>
+            <Form.Item name="data_provider" label="行情源"><Select options={providerOptions}/></Form.Item>
             <Form.Item name="contract_month" htmlFor={null} label={<ContractMonthLabel label="具体交易合约" />}
               rules={[{ required: true, message: '请选择具体合约' }]}
               extra={catalog.error && <span>{catalog.error}<Button type="link" onClick={catalog.retry}>重试</Button></span>}>

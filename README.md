@@ -2,6 +2,8 @@
 
 本项目是一个基于 Python (FastAPI) 和 React (Vite + Ant Design) 的量化交易策略回测平台。
 
+开发交接入口见 [AGENTS.md](AGENTS.md)；架构、开发运行与设计决策分别在 [docs/architecture.md](docs/architecture.md)、[docs/development.md](docs/development.md)、[docs/decisions.md](docs/decisions.md)。
+
 ### 稳定性维护（2026-11-09）
 
 - 自动优化默认关闭。开启后，仅对有搜索空间的策略在前约 70% 的实际 K 线日期选择候选参数，在后约 30% 的日期用相同 K 线分别验证原参数和候选参数。全区间报告保留原参数；日期无法对齐则不出对比。
@@ -53,6 +55,17 @@
 - 没有 `.env` 时会从 `.env.example` 创建，请填写天勤账号和金十 Token 后使用相应数据源；已有配置不会被覆盖。
 - 固定使用后端 `8000`、前端 `5173` 端口，其他程序占用时会提示退出。
 - 启动日志位于 `.venv/run/`。命令行运行 `start.bat -NoBrowser` 可不打开浏览器；依赖需要重新安装时，先停止服务，再运行 `start.bat -InstallDependencies`。
+
+### macOS 一键启动
+
+双击项目根目录的 **`start.command`**，或在终端执行 `./start.command`。脚本会启动前后端并打开 `http://127.0.0.1:5173`；已在运行的服务会被复用。
+
+- 电脑需要先安装 Python 3.12+ 和 Node.js 22+（本项目已验证 macOS arm64、Python 3.12.13、Node.js 22+）。
+- 首次运行自动创建 `.venv`，优先使用 `requirements-mac.txt` 安装；没有该文件时回退到 `requirements.txt`。
+- 没有 `.env` 时会从 `.env.example` 创建，请填写天勤账号和金十 Token 后使用相应数据源；已有配置不会被覆盖。
+- 固定使用后端 `8000`、前端 `5173` 端口；日志位于 `.venv/run/backend.log` 和 `.venv/run/frontend.log`。
+- 停止服务：`kill $(cat .venv/run/backend.pid) $(cat .venv/run/frontend.pid)`。
+- 掘金量化 SDK 只提供 Windows 版本，macOS 上该行情源会在界面中禁用；天勤、通达信和新浪/AkShare 可用。
 
 ### 1. 启动后端服务
 
@@ -123,7 +136,7 @@ npm run dev
 
 ### 依赖、迁移与维护
 
-当前完整依赖快照在 `requirements-lock.txt`（Windows x64、CPython 3.13），直接依赖版本在根目录 `requirements.txt`；`server/requirements.txt` 统一引用它。Windows 启动器在 Python 3.13 下使用完整快照，其他 Python 版本只安装固定直接依赖，尚未做兼容性验证。跨电脑复现建议使用 Python 3.13 与 `npm ci`，依赖健康检查用 `python -m pip check`。更新依赖时需重新运行测试后再更新快照。
+当前完整依赖快照有两份：`requirements-lock.txt`（Windows x64、CPython 3.13）与 `requirements-mac.txt`（macOS arm64、CPython 3.12）；直接依赖版本在根目录 `requirements.txt`，`server/requirements.txt` 统一引用它。Windows 启动器在 Python 3.13 下使用完整快照，其他 Python 版本只安装固定直接依赖，尚未做兼容性验证；macOS 启动脚本优先使用 `requirements-mac.txt`。跨电脑复现建议使用与快照一致的 Python 版本与 `npm ci`，依赖健康检查用 `python -m pip check`。更新依赖时需重新运行测试后再更新快照。
 
 `python migrate_db.py --check` 只检查数据库版本；`python migrate_db.py` 先将 SQLite 备份到 `.venv/backups/`，再执行版本化的增量迁移。迁移保留已有记录并补充旧库缺少的策略名、详情列，可重复执行。服务启动也会执行必要的增量迁移；手动升级旧数据前建议先运行带备份的迁移命令。数据库版本高于程序支持版本时会拒绝启动，避免旧程序误用新数据。
 
