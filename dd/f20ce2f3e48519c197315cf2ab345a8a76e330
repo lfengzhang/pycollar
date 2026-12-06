@@ -1,0 +1,25 @@
+web/tests/strategyDefaults.test.js
+  s_d71b3f63c85e14::t_0e138647848dea 1-45
+web/src/utils/backtestStrategies.js
+  s_d71b3f63c85e14::t_9480028d2b452b 7,26
+  s_d71b3f63c85e14::t_29d56b2835598a 74-75,150,177
+web/src/utils/strategyManifest.js
+  s_d71b3f63c85e14::t_29d56b2835598a 140
+  s_d71b3f63c85e14::t_9480028d2b452b 96-139,141-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "ddf20ce2f3e48519c197315cf2ab345a8a76e330",
+  "prompts": {},
+  "sessions": {
+    "s_d71b3f63c85e14": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-d506e3a3-ce33-45b7-afb7-133883ae8bc8",
+        "model": "claude-deepseek-v4.1-flash[1M]"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
