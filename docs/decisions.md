@@ -103,6 +103,14 @@
 
 **代价**：直接导入并调用路由函数的脚本需要自行调用 `init_db()`；损坏的模拟记录会保持 `summary = NULL`，需要人工处理。
 
+## D11. 旧摘要记录不进入历史列表（2026-12）
+
+**背景**：`backtest_records.detail_data` 是随"保存完整档案"一起出现的；更早写入的记录只有摘要列，没有 K 线、成交和权益曲线。
+
+**决策**：`core/history.py` 的 `summary_query` 过滤 `detail_data IS NULL`。这些行仍保留在 SQLite 中（属于用户数据），但不出现在 `/api/backtest/list`、`/history`、`/archive` 及其统计里，避免详情页和图表拿到空数据。
+
+**代价**：本地如有此类旧记录，它们在界面上不可见。需要恢复时先确认 `SELECT COUNT(*) FROM backtest_records WHERE detail_data IS NULL`，再决定回填详情或只做只读展示；直接放开过滤会让历史页的收益排名/图表面临空 `return_rate`。
+
 ## 明确不做的事
 
 以下项目被评估过但**刻意不做**，除非需求变化：

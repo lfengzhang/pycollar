@@ -7,6 +7,9 @@ SUMMARY_FIELDS = ('id', 'timestamp', 'symbol', 'period', 'strategy_name', 'final
 
 
 def summary_query(db):
+    # Records saved before the detail payload existed only carry summary
+    # columns. They stay in the database (user data) but are hidden from the
+    # list/detail UI, which expects charts and trades from detail_data.
     return db.query(*(getattr(BacktestRecord, field) for field in SUMMARY_FIELDS)).filter(
         BacktestRecord.detail_data.isnot(None))
 
