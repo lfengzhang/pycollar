@@ -1,0 +1,33 @@
+AGENTS.md
+  s_d71b3f63c85e14::t_c8b8da280d3d45 66,86
+tests/test_request_defaults.py
+  s_d71b3f63c85e14::t_4217c8cb87d97f 2,36-40
+docs/development.md
+  s_d71b3f63c85e14::t_c8b8da280d3d45 8,79
+tests/test_daily_macd.py
+  s_d71b3f63c85e14::t_ce216a0e6f702f 1-73
+tests/test_stock_completion.py
+  s_d71b3f63c85e14::t_1ae7e1c1bb71e5 89-97
+tests/test_backtest_market.py
+  s_d71b3f63c85e14::t_047d9458156e31 1-68
+server/core/data_loader.py
+  s_d71b3f63c85e14::t_6cfb1bef414390 142
+tests/test_bar_clock.py
+  s_d71b3f63c85e14::t_d23dcc6a1cefb9 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c0e4fa58d996876c036c5e72a87fc54479f86aa9",
+  "prompts": {},
+  "sessions": {
+    "s_d71b3f63c85e14": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-d506e3a3-ce33-45b7-afb7-133883ae8bc8",
+        "model": "claude-deepseek-v4.1-flash[1M]"
+      },
+      "human_author": "lingfengzhang <lingfengzhang@trip.com>"
+    }
+  }
+}
