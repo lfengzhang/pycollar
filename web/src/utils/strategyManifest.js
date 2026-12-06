@@ -93,6 +93,57 @@ export const FIXED_SIZE_ONLY_STRATEGIES = new Set([
     'MA20MA60DailyMACDStrategy',
 ]);
 
+// Per-strategy defaults shared by the form initial values and the task
+// builder. Keep only the values that differ from COMMON_DEFAULTS.
+export const COMMON_DEFAULTS = Object.freeze({
+    atr_period: 14, atr_multiplier: 3, risk_per_trade: 0.02, equity_percent: 0.1, size_mode: 'fixed',
+});
+
+export const STRATEGY_DEFAULT_PARAMS = Object.freeze({
+    MA20MA144CrossExitLongShortStrategy: { fast_period: 20, slow_period: 144, exit_period: 144 },
+    MA20MA144CrossExitLongOnlyStrategy: { fast_period: 20, slow_period: 144, exit_period: 144 },
+    MA20MA144CrossExitShortOnlyStrategy: { fast_period: 20, slow_period: 144, exit_period: 144 },
+    FusionS1BEStrategy: { fast_period: 20, slow_period: 55, macd_fast: 12, macd_slow: 26, macd_signal: 9,
+        sl_mult: 1.25, be_r: 1, max_reentries: 1, fixed_size: 2 },
+    FusionS1Strategy: { fast_period: 20, slow_period: 55, macd_fast: 12, macd_slow: 26, macd_signal: 9,
+        sl_mult: 1.25, be_r: 1, max_reentries: 1, fixed_size: 2 },
+    FusionS1WinStrategy: { fast_period: 20, slow_period: 55, macd_fast: 12, macd_slow: 26, macd_signal: 9,
+        sl_mult: 1.25, be_r: 1, max_reentries: 1, fixed_size: 2 },
+    FusionS2Strategy: { fast_period: 20, slow_period: 55, macd_fast: 12, macd_slow: 26, macd_signal: 9,
+        sl_mult: 1.25, be_r: 1, max_reentries: 1, fixed_size: 2 },
+    MA55BreakoutStrategy: { ma_period: 55 },
+    MA55TouchExitStrategy: { ma_period: 55 },
+    MA20MA55CrossoverStrategy: { fast_period: 20, slow_period: 55 },
+    MA55MA144CrossoverStrategy: { fast_period: 55, slow_period: 144 },
+    MA55MA144LongOnlyStrategy: { fast_period: 55, slow_period: 144 },
+    MA55MA144ShortOnlyStrategy: { fast_period: 55, slow_period: 144 },
+    MA20MA55PointExitStrategy: { fast_period: 20, slow_period: 55, take_profit_points: 100, stop_loss_points: 50 },
+    MA20MA60CrossoverStrategy: { fast_period: 20, slow_period: 60 },
+    MA20MA60DailyMACDStrategy: { fast_period: 20, slow_period: 60 },
+    MA5MA20CrossoverStrategy: { fast_period: 5, slow_period: 20 },
+    MA5MA55CrossoverStrategy: { fast_period: 5, slow_period: 55, allow_reverse: true },
+    DualMAFixedTPSLStrategy: { fast_period: 20, slow_period: 55, ma_type: 'SMA', sl_mode: 'points',
+        sl_value: 50, tp_mode: 'points', tp_value: 100 },
+    MA20MA55RiskRewardStrategy: { atr_multiplier: 2, fast_period: 20, slow_period: 55, risk_reward_ratio: 2 },
+    MA20MA55RR3Strategy: { atr_multiplier: 2, fast_period: 20, slow_period: 55, risk_reward_ratio: 3,
+        exit_on_opposite_cross: false },
+    MA20MA55LongOnlyStrategy: { fast_period: 20, slow_period: 55 },
+    MA20MA55ShortOnlyStrategy: { fast_period: 20, slow_period: 55 },
+    MA20MA144LongOnlyStrategy: { fast_period: 20, slow_period: 144, exit_period: 55 },
+    MA20MA144ShortOnlyStrategy: { fast_period: 20, slow_period: 144, exit_period: 55 },
+    MA20MA144LongShortStrategy: { fast_period: 20, slow_period: 144, exit_period: 55 },
+    StockMA20MA55LongOnlyStrategy: { fast_period: 20, slow_period: 55 },
+    MA20MA55PartialTakeProfitStrategy: { fast_period: 20, slow_period: 55, take_profit_points: 50 },
+    DKXStrategy: { dkx_period: 20, dkx_ma_period: 10 },
+    DKXPartialTakeProfitStrategy: { dkx_period: 20, dkx_ma_period: 10, take_profit_points: 50 },
+    DKXFixedTPSLStrategy: { dkx_period: 20, dkx_ma_period: 10, take_profit_points: 100, stop_loss_points: 50 },
+    TrendFollowingStrategy: { fast_period: 10, slow_period: 30, atr_multiplier: 2, use_expma: false },
+});
+
+export function strategyDefaultParams(name) {
+    return { ...COMMON_DEFAULTS, ...(STRATEGY_DEFAULT_PARAMS[name] || {}) };
+}
+
 export const isFusionStrategy = name => FUSION_STRATEGIES.has(name);
 export const requiresEvenLots = name => isFusionStrategy(name) && name !== 'FusionS2Strategy';
 export const isDualMAStrategy = name => DUAL_MA_STRATEGIES.has(name);

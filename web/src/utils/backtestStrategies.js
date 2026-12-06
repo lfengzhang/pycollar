@@ -4,7 +4,7 @@ import { tomorrowStrategyOptions } from './tomorrowStrategy.js';
 import { strategyNameMap } from '../constants/index.js';
 import {
     isDirectionalMA55Strategy, isFusionStrategy, isMA144SignalStrategy,
-    isMA55144Strategy, requiresEvenLots,
+    isMA55144Strategy, requiresEvenLots, strategyDefaultParams,
 } from './strategyManifest.js';
 
 // Kept as named exports so existing callers/tests keep one import path.
@@ -23,9 +23,7 @@ export const pickStrategyParameters = values => Object.fromEntries(
     strategyParameterKeys.filter(key => values[key] !== undefined).map(key => [key, values[key]])
 );
 export function defaultStrategyParameters(name) {
-    const option = tomorrowStrategyOptions.find(item => item.value === name);
-    return { atr_period:14,atr_multiplier:3,risk_per_trade:.02,equity_percent:.1,size_mode:'fixed',
-        ...(option?.defaults || (isMA55144Strategy(name) ? {fast_period:55,slow_period:144} : {fast_period:20,slow_period:144,exit_period:55})) };
+    return strategyDefaultParams(name);
 }
 export function configuredStrategyValues(name, commonValues, strategyValues) {
     const defaults = defaultStrategyParameters(name);
@@ -73,8 +71,8 @@ export function buildStrategyParameters(strategyType, values) {
             contract_multiplier:contractMultiplier, margin_rate:marginRate};
       } else if (strategyType === 'TrendFollowingStrategy') {
         params = {
-          fast_period: parseInt(values.fast_period),
-          slow_period: parseInt(values.slow_period),
+          fast_period: values.fast_period ? parseInt(values.fast_period) : 10,
+          slow_period: values.slow_period ? parseInt(values.slow_period) : 30,
           atr_period: 14,
           atr_multiplier: values.atr_multiplier ? parseFloat(values.atr_multiplier) : 2.0,
           risk_per_trade: riskPerTrade,
@@ -149,7 +147,7 @@ export function buildStrategyParameters(strategyType, values) {
             size_mode: values.size_mode || 'fixed',
             fixed_size: values.fixed_size ? parseInt(values.fixed_size) : DEFAULT_FIXED_LOTS,
             contract_multiplier: contractMultiplier,
-            take_profit_points: values.take_profit_points ? parseFloat(values.take_profit_points) : 0
+            take_profit_points: values.take_profit_points ? parseFloat(values.take_profit_points) : 50
         };
       } else if (strategyType === 'DKXStrategy') {
         params = {
@@ -176,7 +174,7 @@ export function buildStrategyParameters(strategyType, values) {
             size_mode: values.size_mode || 'fixed',
             fixed_size: values.fixed_size ? parseInt(values.fixed_size) : DEFAULT_FIXED_LOTS,
             contract_multiplier: contractMultiplier,
-            take_profit_points: values.take_profit_points ? parseFloat(values.take_profit_points) : 0
+            take_profit_points: values.take_profit_points ? parseFloat(values.take_profit_points) : 50
         };
       } else if (strategyType === 'DKXFixedTPSLStrategy') {
         params = {
