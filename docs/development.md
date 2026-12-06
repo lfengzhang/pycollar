@@ -5,7 +5,7 @@
 | 平台 | Python | Node | 依赖来源 | 状态 |
 |---|---|---|---|---|
 | Windows x64 | 3.13 | 22+ | `requirements-lock.txt` | 项目原有验证环境 |
-| macOS arm64 | 3.12.13 | 26.8.1（22+ 即可） | `requirements-mac.txt` | 2026-12 实测：483 后端测试、156 前端测试、build/lint 通过 |
+| macOS arm64 | 3.12.13 | 26.8.1（22+ 即可） | `requirements-mac.txt` | 2026-12 实测：506 后端测试、156 前端测试、build/lint 通过 |
 
 直接依赖固定版本在 `requirements.txt`；`server/requirements.txt` 引用它。掘金 SDK 单独放在 `requirements-gm.txt`，仅 Windows 可装。
 
@@ -76,7 +76,7 @@ npm run lint
 
 当前基线：
 
-- 后端 483 个测试。
+- 后端 506 个测试。
 - 前端 156 个测试。
 - `npm run lint` 0 error；现有 warning 属于历史 Hook 依赖提示，不要为了消 warning 改动业务逻辑。
 

@@ -1,4 +1,5 @@
 """A-Grade request defaults and batch contract stay usable on every platform."""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -31,6 +32,12 @@ class BatchLimitTests(unittest.TestCase):
     def test_batch_request_rejects_more_than_the_shared_limit(self):
         with self.assertRaises(ValidationError):
             backtest.BacktestBatchRequest(tasks=[{}] * (MAX_BATCH_TASKS + 1))
+
+    def test_browser_batch_size_matches_the_backend_limit(self):
+        source = (Path(__file__).resolve().parents[1] / 'web/src/utils/backtestTask.js').read_text(encoding='utf-8')
+        found = re.search(r'const BATCH_SIZE = (\d+);', source)
+        self.assertIsNotNone(found, '未找到前端批量大小常量')
+        self.assertEqual(int(found.group(1)), MAX_BATCH_TASKS)
 
 
 if __name__ == '__main__':

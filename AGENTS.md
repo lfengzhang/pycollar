@@ -63,7 +63,7 @@ cd web && npm run dev        # http://127.0.0.1:5173
 
 ```bash
 # 后端（项目根目录）
-python -m unittest discover -s tests -v      # 当前 483 个测试
+python -m unittest discover -s tests -v      # 当前 506 个测试
 
 # 前端
 cd web
@@ -83,7 +83,7 @@ npm run lint                                 # 目标 0 error
 
 ## 当前状态（2026-12-06）
 
-- 完成两轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限。
+- 完成三轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限；补 `bar_clock` / `daily_macd` / `backtest_market` 时间语义测试与前后端批量大小一致性测试，股票取数异常统一为可读 `ValueError`。
 - 接口层与引擎已完成一轮重构：`server/main.py` 只做装配，路由按领域拆分；引擎入口拆成 `_setup_run` / `_prepare_market` / `_build_data_feed` / `_build_payload` 等阶段。
 - 前端回测页与 A 级页已完成组件拆分；模拟盘页仍是耦合的回放状态机，进一步拆分需先做 reducer 化。
 - macOS 可用：`start.command`、`requirements-mac.txt`；掘金在非 Windows 禁用。

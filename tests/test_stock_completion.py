@@ -86,3 +86,12 @@ class StockFetchTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StockFailureTests(unittest.TestCase):
+    def test_upstream_failure_surfaces_a_clear_error(self):
+        with patch.object(data_loader.ak, 'stock_zh_a_hist', side_effect=RuntimeError('boom')), \
+                patch.object(data_loader.ak, 'stock_zh_a_daily', side_effect=RuntimeError('boom')), \
+                self.assertLogs('core.data_loader', level='ERROR'):
+            with self.assertRaisesRegex(ValueError, '获取股票数据失败'):
+                data_loader.fetch_stock_data('sh600000', 'daily')

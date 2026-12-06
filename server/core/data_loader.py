@@ -139,7 +139,7 @@ def fetch_stock_data(symbol='sh600000', period='daily', start_date=None, end_dat
         raise
     except Exception:
         logger.exception('Failed to fetch stock data for %s %s', symbol, period)
-        return None
+        raise ValueError('获取股票数据失败，请检查网络或稍后重试') from None
 
 def fetch_data(symbol, period='5', market_type='futures', start_date=None, end_date=None, data_source='main', data_provider='akshare',
                cache_contract=False, required_start_date=None, synthesize_60=False, data_length=None):
