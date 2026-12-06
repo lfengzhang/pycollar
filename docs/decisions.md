@@ -14,7 +14,7 @@
 
 **背景**：MA144 等指标如果从用户所选开始日重新计算，会丢失历史上下文，信号和图表都会失真。
 
-**决策**：`prepare_market` 按策略 `required_bars` 向前多取数据完成预热，回测后再把 logs/trades/equity 裁剪到用户窗口；`result_window` 做第二道过滤。
+**决策**：`prepare_market` 按周期固定天数向前多取数据，并用 `slow_period`、策略 `required_bars` 扩展预热长度；回测后再把 logs/trades/equity 裁剪到用户窗口，`result_window` 做第二道过滤。
 
 **代价**：取数量更大，对免费行情窗口更敏感；不足时明确报错而不是静默换源。
 
@@ -22,7 +22,7 @@
 
 **背景**：历史上前端多处各自计算收益/回撤，口径容易漂移。
 
-**决策**：`accounting.build_metrics` 统一产出指标；前端 `backtestAnalytics.accountReturn` / `equityDrawdownSeries` 只做展示与曲线派生；`contractEstimate` 仅保留兼容 re-export。
+**决策**：`accounting.build_metrics` 统一产出指标；前端 `backtestAnalytics.accountReturn` / `equityReturnPct` / `equityDrawdownSeries` 只做展示与曲线派生；`contractEstimate` 继续提供保证金/手数估算，并 re-export `accountReturn` 兼容旧调用。
 
 **代价**：指标变更必须同时升级 `METRICS_VERSION` 并检查 `report_contract.py`；旧档案不自动改写。
 
@@ -90,6 +90,18 @@
 - 新增 `start.command`（macOS 一键启动）与 `requirements-mac.txt`（macOS arm64/CPython 3.12 完整快照）。
 
 **代价**：Windows 用户仍按原流程使用 `setup-gm.ps1`；mac 用户只能使用天勤、通达信、新浪/AkShare。
+
+## D10. 股票 K 线完成度与启动建库时机（2026-12）
+
+**背景**：上游股票日线接口可能返回当日未收盘的 bar；`init_db()` 曾在 `import server.main` 时执行，测试或工具只要导入应用就会写真实数据库。
+
+**决策**：
+
+- `data_loader.completed_bars` 统一过滤未完成 K 线：股票日/周/月线以 15:00 为完成边界，分钟线按标签时刻；股票路径的日期/完成度错误以 `ValueError` 抛给调用方，不再退化成 `None`。
+- 数据库初始化移入 FastAPI `lifespan`；`create_app()` 只装配、不碰数据库。
+- 迁移回填遇到无法解析的旧 payload 时跳过并记录，不让一条损坏记录阻塞启动。
+
+**代价**：直接导入并调用路由函数的脚本需要自行调用 `init_db()`；损坏的模拟记录会保持 `summary = NULL`，需要人工处理。
 
 ## 明确不做的事
 

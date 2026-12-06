@@ -62,9 +62,12 @@ def save_backtest_result(request: SaveBacktestRequest, db: Session = Depends(get
 
 
 @router.get("/list")
-def list_backtests(db: Session = Depends(get_db)):
+def list_backtests(db: Session = Depends(get_db), *,
+                   limit: Annotated[int, Query(ge=1, le=5000)] = 5000):
     try:
-        records = summary_query(db).order_by(desc(BacktestRecord.timestamp), desc(BacktestRecord.id)).all()
+        records = (summary_query(db)
+                   .order_by(desc(BacktestRecord.timestamp), desc(BacktestRecord.id))
+                   .limit(limit).all())
         return [summary(record) for record in records]
     except Exception:
         raise internal_error('历史记录读取失败，请稍后重试') from None

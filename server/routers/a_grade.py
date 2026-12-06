@@ -8,16 +8,22 @@ from pydantic import BaseModel, Field
 from core.a_grade_backtest import run_a_grade_backtest
 from core.constants import DEFAULT_FIXED_LOTS, DEFAULT_INITIAL_CASH
 from core.errors import internal_error
+from core.gm_provider import SUPPORTED as GM_SUPPORTED
 from core.keep_simple_v2_report import run_keep_simple_v2_backtest
 
 router = APIRouter(prefix='/api/a-grade')
+
+
+def _default_data_provider():
+    """掘金仅 Windows 可用；其他平台默认天勤，与前端的默认选项一致。"""
+    return 'gm' if GM_SUPPORTED else 'tqsdk'
 
 
 class AGradeBacktestRequest(BaseModel):
     symbol: str = Field(min_length=2, max_length=24, pattern=r'^[A-Za-z]+(?:0|\d{4})$')
     start_date: str = Field(default='2026-08-23', min_length=10, max_length=10)
     end_date: Optional[str] = Field(default=None, min_length=10, max_length=10)
-    data_provider: Literal['akshare', 'tqsdk', 'gm', 'tdx'] = 'gm'
+    data_provider: Literal['akshare', 'tqsdk', 'gm', 'tdx'] = Field(default_factory=_default_data_provider)
     min_score: int = Field(default=5, ge=4, le=6)
     require_oi_inflow: bool = False
     stop_multiplier: float = Field(default=1.2, ge=0.5, le=3.0, allow_inf_nan=False)

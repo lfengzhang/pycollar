@@ -698,15 +698,13 @@ class MA20MA55PartialTakeProfitStrategy(MA20MA55CrossoverStrategy):
 
 # --- 动态导入新策略 ---
 # 为了保持 engine.py 的零侵入性，我们在 strategy 模块末尾导入新策略
-# 这样 getattr(strategy, 'MA5MA55CrossoverStrategy') 就能找到它
-try:
-    from .ma5_55_cross import MA5MA55CrossoverStrategy
-    from .ma20_60_cross import MA20MA60CrossoverStrategy
-    from .fusion_strategies import (
-        FusionS1Strategy,
-        FusionS1BEStrategy,
-        FusionS1WinStrategy,
-        FusionS2Strategy,
-    )
-except ImportError:
-    pass
+# 这样 getattr(strategy, 'MA5MA55CrossoverStrategy') 就能找到它。
+# 不要吞掉 ImportError：静默失败会让前端能选到策略、后端却报"找不到策略类"。
+from .ma5_55_cross import MA5MA55CrossoverStrategy
+from .ma20_60_cross import MA20MA60CrossoverStrategy
+from .fusion_strategies import (
+    FusionS1Strategy,
+    FusionS1BEStrategy,
+    FusionS1WinStrategy,
+    FusionS2Strategy,
+)

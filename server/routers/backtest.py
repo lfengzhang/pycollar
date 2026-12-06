@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 from core import strategy
 from core.backtest_market import warmup_start
 from core.batch_market import BatchMarketRegistry, market_key
-from core.constants import DEFAULT_INITIAL_CASH
+from core.constants import DEFAULT_INITIAL_CASH, MAX_BATCH_TASKS
 from core.contract_backtest import contract_scope
 from core.engine import BacktestEngine
 from core.market_worker import market_worker_session
@@ -68,7 +68,9 @@ def prepare_batch_market(batch: BatchMarketRequest):
                 continue
             cls = getattr(strategy, req.strategy_name)
             params = {**dict(cls.params._getitems()), **req.strategy_params}
-            start = warmup_start(timestamp(req.start_date, '开始日期'), req.period, params)
+            history_requirement = getattr(cls, 'required_bars', None)
+            required_bars = history_requirement(params) if callable(history_requirement) else None
+            start = warmup_start(timestamp(req.start_date, '开始日期'), req.period, params, required_bars)
         except (AttributeError, ValueError, TypeError, OverflowError):
             continue  # The corresponding item reports its own validation error.
         args = dict(symbol=req.symbol, period=req.period, market_type=req.market_type,
@@ -88,7 +90,9 @@ def run_backtest(request: BacktestRequest, batch_id: UUID | None = None):
         request = resolve_backtest_contract(request)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
-    print(f"收到回测请求: {request.symbol}, {request.period}, {request.market_type}, {request.strategy_params}, 策略: {request.strategy_name}, 自动优化: {request.auto_optimize}, 时间段: {request.start_date} - {request.end_date}")
+    logger.info('Backtest request %s %s market=%s strategy=%s auto_optimize=%s range=%s..%s',
+                request.symbol, request.period, request.market_type, request.strategy_name,
+                request.auto_optimize, request.start_date, request.end_date)
     scope = batch_markets.get(batch_id) if batch_id else None
     engine = BacktestEngine(scope) if scope else BacktestEngine()
 
@@ -130,7 +134,7 @@ def run_backtest(request: BacktestRequest, batch_id: UUID | None = None):
 
 class BacktestBatchRequest(BaseModel):
     batch_id: UUID | None = None
-    tasks: list[Any] = Field(min_length=1, max_length=4)
+    tasks: list[Any] = Field(min_length=1, max_length=MAX_BATCH_TASKS)
 
 
 def batch_rows(batch):

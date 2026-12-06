@@ -1,7 +1,11 @@
 """Futures and stock symbol catalogs for the selector UI."""
+import logging
+
 import akshare as ak
 
 from .constants import FUTURES_MULTIPLIERS, FUTURES_NAMES
+
+logger = logging.getLogger(__name__)
 
 STOCK_INDICES = (
     {"code": "sh000001", "name": "上证指数", "multiplier": 1},
@@ -28,7 +32,7 @@ def get_all_stock_info():
         # 获取A股股票列表 (代码, 名称)
         return ak.stock_info_a_code_name()
     except Exception as e:
-        print(f"Error fetching stock list from AkShare: {e}")
+        logger.warning('Failed to fetch the stock list from AkShare: %s', e)
         return None
 
 

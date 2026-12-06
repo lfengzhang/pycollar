@@ -1,3 +1,4 @@
+import logging
 import random
 import json
 import math
@@ -5,6 +6,8 @@ from . import strategy
 from .constants import DEFAULT_INITIAL_CASH
 from .engine import BacktestEngine
 from .parameters import filter_strategy_params
+
+logger = logging.getLogger(__name__)
 
 
 OPTIMIZABLE_STRATEGIES = frozenset({
@@ -95,7 +98,7 @@ class StrategyOptimizer:
         tuned_defaults = {key: defaults[key] for key in param_ranges}
         seen = {json.dumps({**tuned_defaults, **typed_params}, sort_keys=True)}
         
-        print(f"开始自动优化... 策略: {strategy_name}, 最大尝试: {max_trials}次")
+        logger.info('Starting auto optimization: strategy=%s max_trials=%s', strategy_name, max_trials)
         
         for i in range(max_trials):
             # 生成新参数
@@ -122,7 +125,7 @@ class StrategyOptimizer:
             if signature in seen:
                 continue
             seen.add(signature)
-            print(f"优化尝试 #{i+1}: {trial_params}")
+            logger.debug('Optimization trial #%s: %s', i + 1, trial_params)
             
             # 运行回测
             result = self.engine.run(symbol, period, trial_params, initial_cash=initial_cash, start_date=start_date, end_date=end_date, strategy_name=strategy_name, data_source=data_source, data_provider=data_provider, market_type=market_type, contract_month=contract_month, synthesize_60=synthesize_60)
@@ -136,7 +139,7 @@ class StrategyOptimizer:
             net_profit = final_value - trial_cash
             return_rate = (net_profit / trial_cash) * 100
             
-            print(f"  -> 收益率: {return_rate:.2f}%")
+            logger.debug('Optimization trial return: %.2f%%', return_rate)
             
             # 更新最佳结果
             if math.isfinite(return_rate) and return_rate > best_return + 1e-9:
@@ -146,7 +149,7 @@ class StrategyOptimizer:
             
             # 检查是否达到目标
             if best_result is not None and target_return is not None and best_return > target_return:
-                print(f"  -> 达到目标收益率! 停止优化。")
+                logger.info('Optimization stopped after reaching the target return')
                 break
                 
         return best_params, best_result

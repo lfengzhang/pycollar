@@ -1,5 +1,6 @@
 """Prepare the inputs shared by strategy backtests and signal analysis."""
 
+import math
 from dataclasses import dataclass
 
 import pandas as pd
@@ -20,7 +21,23 @@ class InsufficientMarketHistory(ValueError):
     pass
 
 
-def warmup_start(start, period, params):
+def _calendar_days_for_bars(period, required_bars):
+    """Rough calendar span that comfortably contains ``required_bars`` bars."""
+    if period == 'weekly':
+        return required_bars * 7
+    if period == 'daily':
+        return required_bars * 2  # weekends and exchange holidays
+    try:
+        minutes = int(period)
+    except (TypeError, ValueError):
+        return 0
+    if minutes <= 0:
+        return 0
+    # ~225 trading minutes per day; ~7 calendar days per 5 trading days.
+    return math.ceil(required_bars * minutes / 225 * 7 / 5) + 7
+
+
+def warmup_start(start, period, params, required_bars=None):
     if start is None:
         return None
     days = 432 if period == 'daily' else 150
@@ -28,6 +45,13 @@ def warmup_start(start, period, params):
         days = max(days, int(params['slow_period']) * 3)
     if period == 'weekly':
         days *= 7
+    if required_bars is not None:
+        try:
+            needed = int(required_bars)
+        except (TypeError, ValueError):
+            needed = 0
+        if needed > 0:
+            days = max(days, _calendar_days_for_bars(period, needed))
     return (start - pd.Timedelta(days=days)).strftime('%Y-%m-%d')
 
 
@@ -47,7 +71,7 @@ def prepare_market(fetch, *, symbol, period, market_type, data_provider, data_so
         options['data_length'] = min(10000, max_history_bars * source_ratio + 20)
     selection = dict(symbol=symbol, market_type=market_type, end_date=source_end, data_source=data_source,
                      data_provider=data_provider, cache_contract=True)
-    bars = fetch(**selection, period=source_period, start_date=warmup_start(start, period, params),
+    bars = fetch(**selection, period=source_period, start_date=warmup_start(start, period, params, required_bars),
                  required_start_date=start_date, **options)
     if bars is None or bars.empty:
         raise ValueError('未找到该品种的数据，请检查代码或日期范围')

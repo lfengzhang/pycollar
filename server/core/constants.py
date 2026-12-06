@@ -1,6 +1,10 @@
 DEFAULT_INITIAL_CASH = 100_000
 DEFAULT_FIXED_LOTS = 2
 
+# One NDJSON batch request carries at most this many tasks. The browser queue
+# (web/src/utils/backtestTask.js BATCH_SIZE) must stay in sync.
+MAX_BATCH_TASKS = 4
+
 # 期货合约乘数表 (单位: 元/点 或 吨/手 等)
 # 根据各大交易所规则整理
 FUTURES_MULTIPLIERS = {

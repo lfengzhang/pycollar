@@ -1,5 +1,6 @@
 """Market catalog, quotes and provider status."""
 import datetime
+import logging
 from typing import Literal
 
 import akshare as ak
@@ -18,6 +19,7 @@ from core.tdx_provider import provider_status as tdx_provider_status
 from core.tq_provider import fetch_tq_contracts, fetch_tq_quote, provider_status, tq_symbol
 
 router = APIRouter(prefix='/api')
+logger = logging.getLogger(__name__)
 
 
 @router.get('/data/providers')
@@ -102,7 +104,7 @@ def get_latest_quote(symbol: str, market_type: str = 'futures', data_source: str
                 price = float(latest['收盘'])
                 date = str(latest['日期'])
             except Exception as e:
-                print(f"Quote EastMoney failed, trying Sina: {e}")
+                logger.warning('EastMoney quote failed, trying Sina: %s', e)
                 df = ak.stock_zh_a_daily(symbol=symbol, start_date=start_dt, end_date=end_dt, adjust="qfq")
                 if df is None or df.empty:
                     raise HTTPException(status_code=404, detail="Symbol not found in both sources")

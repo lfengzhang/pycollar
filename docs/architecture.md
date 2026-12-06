@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TB
     subgraph UI["web/src (React 18 + Vite)"]
-        pages[pages: 回测 / 明日策略 / 扫描 / A级 / 历史 / 对比 / 模拟 / 新闻]
+        pages[pages: 回测 / 明日策略 / 扫描 / A级 / 历史 / 对比 / 模拟 / 新闻 / 心得 / 日志 / 辅助]
         ctx[BacktestContext / ThemeContext]
         utils[backtestAnalytics / 指标与请求工具]
     end
@@ -37,17 +37,18 @@ flowchart TB
 
 ### 2.1 接口层
 
-`server/main.py` 只负责：创建 `FastAPI`、注册全局异常处理、CORS、初始化数据库、挂载 routers。所有路由按领域拆分：
+`server/main.py` 只负责：创建 `FastAPI`、注册全局异常处理、CORS、挂载 routers；数据库初始化放在 `lifespan` 启动阶段。所有路由按领域拆分：
 
 | 模块 | 主要职责 |
 |---|---|
-| `routers/backtest.py` | 单次回测、批量回测（NDJSON 流）、批量行情预热注册 |
+| `routers/backtest.py` | 单次回测、批量回测（NDJSON 流，单请求最多 4 条）、批量行情预热注册 |
 | `routers/archive.py` | 保存、列表、分页历史、归档聚合、详情、删除 |
 | `routers/market.py` | 供应商状态、合约、基本面、品种目录、最新报价、商品行情 |
 | `routers/analysis.py` | K 线相似对比、均线穿越概率 |
 | `routers/strategy_tools.py` | 策略源码、批量分析、明日策略详情、信号扫描 |
 | `routers/simulation.py` | 模拟回放行情、模拟记录 CRUD（`revision` 乐观锁，冲突 409） |
 | `routers/notes.py` | 回测心得 |
+| `routers/news.py` | 近期消息、金十 MCP 状态 |
 | `routers/a_grade.py` | A 级回测、Keep Simple v2.0 |
 
 `server/routers/__init__.py` 把 `server/` 加入 `sys.path`，使 `from core...` 在 `server.routers.x` 与 `routers.x` 两种导入方式下都成立。这是为兼容脚本式启动保留的折中，不是标准包结构。
@@ -59,7 +60,7 @@ flowchart TB
 1. `_setup_run`：解析具体合约时间窗、校验资金/日期、解析策略类、合并参数、校验执行选项，返回 `RunSetup`（`TypedDict`）。
 2. Broker：普通回测用 `SignalDelayBroker`（开平仓 K 线延迟），扫描用 `ScanBroker`。
 3. `configure_accounting`：期货/股票记账模型、手续费、滑点、保证金。
-4. `_prepare_market`：按策略 `required_bars` 向前预热，返回最终行情与可见窗口信息。
+4. `_prepare_market`：按周期固定天数（日线 432 天、其他 150 天、周线×7）向前预热，并按 `slow_period` 与策略 `required_bars` 扩展；`required_bars` 同时用于最小根数校验，返回最终行情与可见窗口信息。
 5. `_build_data_feed`：预计算图表均线，包装为 `StrategyData` / `DailyMACDStrategyData`。
 6. `make_logging_strategy`：运行时生成策略子类，注入日志与成交历史，不改策略源码。
 7. 分析器：`AccountEquity`（逐 K 实际权益）+ `TradeAnalyzer`。
@@ -77,7 +78,7 @@ flowchart TB
 
 - 基类 `strategy_base.BaseStrategy`：日志、订单回调、`pre_next()` 起始日过滤与末尾平仓。
 - 策略族：双均线、20/144、DKX、RR3、点数平仓、分批止盈、融合 S1/S2 等，分布在 `strategy.py`、`strategy_dkx.py`、`strategy_rr3.py`、`ma5_55_cross.py`、`ma20_60_cross.py`、`fusion_strategies.py`。
-- 策略可声明元信息：`required_bars(params)`、`validate_params`、`intrabar_breakeven`，引擎据此决定预热长度与校验逻辑。
+- 策略可声明元信息：`required_bars(params)`、`validate_params`、`intrabar_breakeven`，引擎据此扩展预热长度并做最小根数校验。
 - 策略通过 `strategy.py` 的导出被按名称反射加载；修改代码需重启服务。
 
 ### 2.4 记账、指标与契约
@@ -115,7 +116,7 @@ flowchart TB
 
 | 供应商 | 市场 | 说明 |
 |---|---|---|
-| `akshare` | 期货 + 股票 | 新浪期货、东方财富/新浪股票；期货只支持主连，加权不可确认 |
+| `akshare` | 期货 + 股票 | 新浪期货、东方财富/新浪股票；期货支持主连与具体合约，加权不可确认 |
 | `tqsdk` | 期货 | 免费滚动序列，单次最多 10000 根；需要账号 |
 | `tdx` | 期货 | `opentdx` 直连，免登录；单次最多 29400 根 |
 | `gm` | 期货 + 股票 | **仅 Windows**；需要掘金终端与 Token |
@@ -123,7 +124,8 @@ flowchart TB
 关键横切模块：
 
 - `market_cache.py`：只缓存具体合约的已完成 K 线到 `server/market_cache.sqlite3`；另有 TTL 资源缓存（品种、合约、基本面），失败时优先返回上次成功值。
-- `bar_clock.py`：北京时间、K 线结束时间、交易日、日线 15:15 完成边界。
+- `bar_clock.py`：北京时间、K 线结束时间、交易日、日线 15:15 完成边界（股票 15:00）。
+- `data_loader.completed_bars`：股票日/周/月线与分钟线都会按完成时间过滤，运行中的当日 K 线不会进入回测；期货路径在各自 provider 与缓存层做同样过滤。
 - `synthetic_hour.py`：按真实交易时段用 5 分钟线合成 60 分钟线。
 - `daily_macd.py`：日线 MACD 与 60 分钟 K 线的完成时间对齐。
 - `market_worker.py`：把 tqsdk/掘金放进子进程，用逐行 JSON 协议通信；一个列表请求内复用连接，16 次后重启以释放订阅。
@@ -133,9 +135,9 @@ flowchart TB
 ## 5. 前端结构
 
 - React 18 + Vite 5 + Ant Design 5 + ECharts；路由懒加载，`MainLayout` 常驻。
-- **模拟盘特殊**：`/simulated-market` 路由元素为空，`MainLayout` 始终挂载 `SimulatedMarketPage`，用 `active` 控制显示，保证切换页面不丢回放状态。
+- **模拟盘特殊**：`/simulated-market` 路由元素为空；首次进入后 `MainLayout` 常驻挂载 `SimulatedMarketPage`，用 `active` 控制显示，之后切换页面不丢回放状态。
 - `BacktestContext`：批量任务、进度、配置与结果跨页保留；刷新后从浏览器本地进度恢复。
-- 指标单一来源：`utils/backtestAnalytics.js` 提供 `accountReturn`、`equityDrawdownSeries` 等；`contractEstimate.js` 仅保留 re-export 兼容。
+- 指标单一来源：`utils/backtestAnalytics.js` 提供 `accountReturn`、`equityReturnPct`、`equityDrawdownSeries` 等；`contractEstimate.js` 继续提供保证金/手数估算，并 re-export `accountReturn` 兼容旧调用。
 - API：`utils/api.js` 同源 `/api`；Vite 代理到后端，可用 `API_PROXY_TARGET` / `VITE_API_BASE_URL` 覆盖。
 - 供应商可用性：`hooks/useDataProviders.js` 读取后端状态；`DataProviderSelect` 在非 Windows 禁用掘金并自动回退。
 
@@ -146,6 +148,7 @@ flowchart TB
 - `backtest_records`：摘要列 + `detail_data` JSON（完整结果）。
 - `simulation_records`：UUID、`revision`、payload、summary；保存冲突返回 409。
 - `backtest_notes`：心得正文 + 快照。
+- `schema_migrations`：迁移版本；`backtest_records.is_optimized` 为保留列，当前只写入 0。
 
 `server/core/migrations.py` 做版本化增量迁移；启动时自动执行。
 

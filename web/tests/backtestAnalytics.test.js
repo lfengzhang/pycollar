@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseLogItem } from '../src/utils/logParser.js';
-import { finiteNumber, normalizeHistoryRecord, filterHistoryRecords, summarizeHistory, flattenResultLogs, filterLogRows, summarizeLogs, normalizedEquity, logsCsv } from '../src/utils/backtestAnalytics.js';
+import { finiteNumber, normalizeHistoryRecord, filterHistoryRecords, summarizeHistory, flattenResultLogs, filterLogRows, summarizeLogs, normalizedEquity, logsCsv, equityReturnPct } from '../src/utils/backtestAnalytics.js';
 
 test('history derives percentage from capital without multiplying existing percentage values', () => {
     const record = normalizeHistoryRecord({ net_profit: 5, final_value: 1005, return_rate: 90, win_rate: 0.5, max_drawdown: 0.75 });
@@ -126,4 +126,13 @@ test('batch logs carry actual contract and strategy through filtering and CSV', 
 test('single saved detail can recover contract from submitted request when metadata is absent',()=>{
     const rows=flattenResultLogs({backtest_request:{symbol:'SA2701',strategy_name:'MA20MA144ShortOnlyStrategy'},logs:['2026-10-29, 测试']});
     assert.equal(rows[0].symbol,'SA2701');assert.equal(rows[0].strategy,'MA20MA144ShortOnlyStrategy');
+});
+
+test('chart cumulative return shares the summary capital basis', () => {
+    assert.equal(Number(equityReturnPct(1100, 1000).toFixed(6)), 10);
+    assert.equal(Number(equityReturnPct(900, 1000).toFixed(6)), -10);
+    assert.equal(equityReturnPct(1000, 1000), 0);
+    assert.equal(Number(equityReturnPct('1100', '1000').toFixed(6)), 10);
+    assert.equal(equityReturnPct(null, 1000), null);
+    assert.equal(equityReturnPct(1000, 0), null);
 });

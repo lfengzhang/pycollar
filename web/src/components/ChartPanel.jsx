@@ -5,7 +5,7 @@ import { getChartPalette } from '../utils/chartTheme';
 import { getProfitDistributionOption } from '../utils/profitDistribution';
 import { buildMovingAverageSeries } from '../utils/chartMovingAverages';
 import { buildKlineIndicatorPanels } from '../utils/klineIndicators';
-import { equityDrawdownSeries } from '../utils/backtestAnalytics';
+import { equityDrawdownSeries, equityReturnPct } from '../utils/backtestAnalytics';
 import ThemedChart from './ThemedChart';
 
 const ChartPanel = ({ chartType, results, onChartClick, visibleBars, height }) => {
@@ -56,11 +56,11 @@ const ChartPanel = ({ chartType, results, onChartClick, visibleBars, height }) =
             const time = params[0].axisValue;
             const eq = params.find(p => p.seriesName === '账户权益')?.value;
             const dd = params.find(p => p.seriesName === '动态回撤')?.value;
-            const retPct = initialCash > 0 && typeof eq === 'number' ? ((eq / initialCash - 1) * 100).toFixed(2) : null;
+            const retPct = equityReturnPct(eq, initialCash);
             return [
               `<strong>${time}</strong>`,
               typeof eq === 'number' ? `账户权益：<b>${eq.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>` : '',
-              retPct !== null ? `累计收益：<b>${Number(retPct) > 0 ? '+' : ''}${retPct}%</b>` : '',
+              retPct !== null ? `累计收益：<b>${retPct > 0 ? '+' : ''}${retPct.toFixed(2)}%</b>` : '',
               typeof dd === 'number' ? `动态回撤：<b>${dd.toFixed(2)}%</b>` : '',
             ].filter(Boolean).join('<br/>');
           },

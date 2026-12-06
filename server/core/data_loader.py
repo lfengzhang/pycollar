@@ -8,6 +8,29 @@ from .bar_clock import bar_ends, beijing_index, labels_bar_end
 logger = logging.getLogger(__name__)
 from .market_cache import MarketCache, is_contract
 
+
+def beijing_now():
+    """Naive Beijing wall clock used to decide whether a bar has finished."""
+    return pd.Timestamp.now(tz='Asia/Shanghai').tz_localize(None)
+
+
+def completed_bars(frame, period, provider, market_type, now=None):
+    """Drop bars whose K line has not finished yet.
+
+    Upstream daily interfaces can include the running session bar; a monthly bar
+    is only available at month end. Minute labels follow ``bar_ends`` semantics.
+    """
+    if frame is None or frame.empty:
+        return frame
+    current = beijing_now() if now is None else now
+    if period == 'monthly':
+        ends = (beijing_index(frame.index).to_period('M').to_timestamp(how='end').normalize()
+                + pd.Timedelta(hours=15 if market_type == 'stock' else 0))
+    else:
+        ends = bar_ends(frame, period, provider, market_type)
+    return frame.loc[ends <= current]
+
+
 def fetch_stock_data(symbol='sh600000', period='daily', start_date=None, end_date=None, adjust='qfq'):
     """
     获取股票数据
@@ -15,7 +38,7 @@ def fetch_stock_data(symbol='sh600000', period='daily', start_date=None, end_dat
     :param period: 周期，'daily' (日线), '1', '5', '15', '30', '60' 分钟
     :param adjust: 复权方式，'qfq' (前复权), 'hfq' (后复权), '' (不复权)
     """
-    print(f"正在从 AkShare 获取股票({symbol}) {period} 数据...")
+    logger.info('Fetching stock %s %s from AkShare', symbol, period)
     
     df = None
     try:
@@ -38,7 +61,7 @@ def fetch_stock_data(symbol='sh600000', period='daily', start_date=None, end_dat
                 }, inplace=True)
             except Exception as e_hist:
                 if period == 'daily':
-                    print(f"东方财富接口(stock_zh_a_hist)调用失败，尝试新浪接口: {e_hist}")
+                    logger.warning('EastMoney stock history failed, falling back to Sina: %s', e_hist)
                     # Fallback: AkShare 股票日线接口: stock_zh_a_daily (新浪)
                     # symbol 需要带前缀
                     df = ak.stock_zh_a_daily(symbol=symbol, start_date="19900101", end_date="20500101", adjust=adjust)
@@ -83,33 +106,39 @@ def fetch_stock_data(symbol='sh600000', period='daily', start_date=None, end_dat
         # 确保数值类型
         cols = ['Open', 'High', 'Low', 'Close', 'Volume', 'OpenInterest']
         df[cols] = df[cols].apply(pd.to_numeric)
-        
-        print(f"成功获取 {len(df)} 条股票数据")
+
+        # Upstream stock APIs may return today's unfinished bar; never let it
+        # into indicators, charts or trade simulation.
+        df = completed_bars(df, period, 'akshare', 'stock')
+        if df.empty:
+            raise ValueError(f'所选股票行情尚未完成（{period}），请稍后再试')
+        logger.info('Got %s stock bars for %s %s', len(df), symbol, period)
 
         # 日期过滤
         if df is not None and not df.empty:
             df.index = beijing_index(df.index)
             data_start = df.index.min()
             data_end = df.index.max()
-            print(f"原始数据范围: {data_start} 到 {data_end}")
+            logger.info('Stock range before filtering: %s to %s', data_start, data_end)
 
             if start_date:
                 df = df[df.index >= beijing_index([start_date])[0]]
             if end_date:
                 end_dt = beijing_index([end_date])[0] + pd.Timedelta(days=1)
                 df = df[df.index < end_dt]
-                
+
             if df.empty:
                 error_msg = f"日期过滤后无数据。可用范围: {data_start} 至 {data_end}"
-                print(f"错误: {error_msg}")
+                logger.error('%s', error_msg)
                 raise ValueError(error_msg)
 
         return df
 
-    except Exception as e:
-        print(f"获取股票数据失败: {e}")
-        import traceback
-        traceback.print_exc()
+    except ValueError:
+        # Keep actionable date/completion errors; callers show them to the user.
+        raise
+    except Exception:
+        logger.exception('Failed to fetch stock data for %s %s', symbol, period)
         return None
 
 def fetch_data(symbol, period='5', market_type='futures', start_date=None, end_date=None, data_source='main', data_provider='akshare',
@@ -260,7 +289,7 @@ def fetch_futures_data(symbol='LH0', period='5', start_date=None, end_date=None,
     except Exception as error:
         logger.warning('Sina futures request failed for %s %s', symbol, period, exc_info=True)
         raise ValueError(f'新浪未返回 {symbol} 的有效行情（周期 {period}）；请检查连接或更换行情供应商') from error
-    now = pd.Timestamp.now(tz='Asia/Shanghai').tz_localize(None)
+    now = beijing_now()
     completed_at = bar_ends(frame, period, 'akshare')
     frame = frame.loc[completed_at <= now]
     if start_date:

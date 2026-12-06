@@ -22,6 +22,14 @@ export function accountReturn(metrics = {}) {
     return cash > 0 && profit !== null ? profit / cash * 100 : finiteNumber(metrics.return_rate);
 }
 
+// Point-in-time cumulative return for chart tooltips; derived here so the
+// chart cannot drift from the summary that uses `accountReturn`.
+export function equityReturnPct(value, initialCash) {
+    const equity = finiteNumber(value);
+    const cash = finiteNumber(initialCash);
+    return equity === null || cash === null || cash <= 0 ? null : (equity / cash - 1) * 100;
+}
+
 function runningPeakDrawdown(values, initialCash) {
     let peak = finiteNumber(initialCash);
     return values.map(value => {

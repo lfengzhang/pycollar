@@ -1,6 +1,9 @@
 """Versioned, additive SQLite migrations for existing local archives."""
 import json
+import logging
 from sqlalchemy import inspect, text
+
+logger = logging.getLogger(__name__)
 
 LATEST_VERSION = 2
 
@@ -32,12 +35,24 @@ def upgrade_database(engine):
             columns = inspect(connection).get_columns('simulation_records')
             if not any(column['name'] == 'summary' for column in columns):
                 connection.exec_driver_sql('ALTER TABLE simulation_records ADD COLUMN summary JSON')
+            # One unreadable payload must not block startup. Remember the ids so
+            # the retry loop always terminates instead of selecting them again.
+            skipped = set()
             while True:
                 rows = connection.exec_driver_sql(
                     'SELECT id, payload FROM simulation_records WHERE summary IS NULL LIMIT 100').all()
-                if not rows:
+                pending = [(key, payload) for key, payload in rows if key not in skipped]
+                if not pending:
                     break
-                summaries = [(json.dumps(snapshot_summary(json.loads(payload))), key) for key, payload in rows]
+                summaries = []
+                for key, payload in pending:
+                    try:
+                        summaries.append((json.dumps(snapshot_summary(json.loads(payload))), key))
+                    except Exception:
+                        skipped.add(key)
+                        logger.warning('Simulation summary backfill skipped record %s', key, exc_info=True)
+                if not summaries:
+                    continue
                 connection.exec_driver_sql('UPDATE simulation_records SET summary=? WHERE id=?', summaries)
-        connection.execute(text('INSERT INTO schema_migrations (version) VALUES (2)'))
+        connection.execute(text('INSERT OR IGNORE INTO schema_migrations (version) VALUES (2)'))
         return LATEST_VERSION
