@@ -39,6 +39,7 @@ cd web && npm run dev        # http://127.0.0.1:5173
 | `server/core/keep_simple_*`、`a_grade_*` | 独立事件驱动回测（不走 Backtrader） |
 | `web/src/pages/` | 业务页面；`BacktestContext` 承载跨页任务 |
 | `web/src/utils/backtestAnalytics.js` | 前端唯一的收益/回撤派生口径 |
+| `web/src/utils/strategyManifest.js` | 策略能力分类（双均线/DKX/MA144/仓位控制）唯一清单 |
 
 ## 项目约定
 
@@ -67,7 +68,7 @@ python -m unittest discover -s tests -v      # 当前 506 个测试
 
 # 前端
 cd web
-npm test                                     # 当前 156 个测试
+npm test                                     # 当前 162 个测试
 npm run build
 npm run lint                                 # 目标 0 error
 ```
@@ -76,14 +77,14 @@ npm run lint                                 # 目标 0 error
 
 ## 常见任务
 
-- **加策略**：在 `server/core/strategy*.py` 定义 `BaseStrategy` 子类 → 在 `strategy.py` 导入/导出 → 前端 `backtestStrategies.js` 注册参数与标签 → 补测试 → 重启后端。`tests/test_strategy_registry.py` 会校验前后端策略名是否一致，漏注册会直接失败。
+- **加策略**：在 `server/core/strategy*.py` 定义 `BaseStrategy` 子类 → 在 `strategy.py` 导入/导出 → 前端 `constants/index.js` 注册标签、`strategyManifest.js` 归入能力族，必要时补 `backtestStrategies.js` 参数构造 → 补测试 → 重启后端。`tests/test_strategy_registry.py` 校验前后端策略名一致，`web/tests/strategyManifest.test.js` 校验每个策略恰好归入一个表单族。
 - **加接口**：在对应 `server/routers/*.py` 增加路由与 Pydantic 模型；`main.py` 已统一挂载，无需改装配；同步 `web/src` 调用与测试。
 - **加行情源**：实现 `fetch_*_data/quote/contracts`，在 `data_loader.fetch_data` 分派，补 `provider_status` 与前端 `DataProviderSelect`，并考虑缓存与子进程隔离。
 - **改指标**：改 `accounting.build_metrics` 时同步升级 `METRICS_VERSION`、检查 `report_contract`、确认历史档案兼容策略（旧记录不自动改写）。
 
 ## 当前状态（2026-12-06）
 
-- 完成三轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限；补 `bar_clock` / `daily_macd` / `backtest_market` 时间语义测试与前后端批量大小一致性测试，股票取数异常统一为可读 `ValueError`。
+- 完成四轮按优先级优化：股票 K 线完成度过滤（15:00 边界）、`init_db` 移入 lifespan、迁移回填逐行容错、A 级默认行情源按平台选择、批量上限常量 `MAX_BATCH_TASKS`、预热窗口纳入 `required_bars`、前端 `equityReturnPct` 统一图表累计收益口径；策略注册去掉静默 `ImportError` 并加前后端一致性测试，旧 `/api/backtest/list` 增加 5000 条上限；补 `bar_clock` / `daily_macd` / `backtest_market` 时间语义测试与前后端批量大小一致性测试，股票取数异常统一为可读 `ValueError`；前端策略能力分类收敛到 `strategyManifest.js`（双均线/DKX/MA144/仓位控制单一清单）并补分区测试。
 - 接口层与引擎已完成一轮重构：`server/main.py` 只做装配，路由按领域拆分；引擎入口拆成 `_setup_run` / `_prepare_market` / `_build_data_feed` / `_build_payload` 等阶段。
 - 前端回测页与 A 级页已完成组件拆分；模拟盘页仍是耦合的回放状态机，进一步拆分需先做 reducer 化。
 - macOS 可用：`start.command`、`requirements-mac.txt`；掘金在非 Windows 禁用。

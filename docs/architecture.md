@@ -138,6 +138,7 @@ flowchart TB
 - **模拟盘特殊**：`/simulated-market` 路由元素为空；首次进入后 `MainLayout` 常驻挂载 `SimulatedMarketPage`，用 `active` 控制显示，之后切换页面不丢回放状态。
 - `BacktestContext`：批量任务、进度、配置与结果跨页保留；刷新后从浏览器本地进度恢复。
 - 指标单一来源：`utils/backtestAnalytics.js` 提供 `accountReturn`、`equityReturnPct`、`equityDrawdownSeries` 等；`contractEstimate.js` 继续提供保证金/手数估算，并 re-export `accountReturn` 兼容旧调用。
+- 策略能力单一来源：`utils/strategyManifest.js` 集中声明双均线/DKX/MA144/融合/仓位控制等能力族，`StrategyConfigFields` 与 `backtestStrategies` 都从它派生。
 - API：`utils/api.js` 同源 `/api`；Vite 代理到后端，可用 `API_PROXY_TARGET` / `VITE_API_BASE_URL` 覆盖。
 - 供应商可用性：`hooks/useDataProviders.js` 读取后端状态；`DataProviderSelect` 在非 Windows 禁用掘金并自动回退。
 

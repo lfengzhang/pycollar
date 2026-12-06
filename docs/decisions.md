@@ -111,6 +111,14 @@
 
 **代价**：本地如有此类旧记录，它们在界面上不可见。需要恢复时先确认 `SELECT COUNT(*) FROM backtest_records WHERE detail_data IS NULL`，再决定回填详情或只做只读展示；直接放开过滤会让历史页的收益排名/图表面临空 `return_rate`。
 
+## D12. 前端策略能力分类集中到一份清单（2026-12）
+
+**背景**：回测表单此前在 `StrategyConfigFields.jsx` 与 `backtestStrategies.js` 各自维护"哪些策略显示固定手数/资金比例/ATR 风险""哪些是 DKX/双均线/MA144"等集合，新增策略容易漏改其中一处。
+
+**决策**：新增 `web/src/utils/strategyManifest.js`，按能力族声明所有策略，并提供 `isDualMAStrategy`、`usesFlexibleSize`、`isFixedSizeOnlyStrategy` 等判定函数；表单与参数构造只引用这份清单，`backtestStrategies.js` 保留原导出名兼容旧调用。`web/tests/strategyManifest.test.js` 校验每个已注册策略恰好属于一个表单族和一个仓位族。
+
+**代价**：新增策略除了注册名称，还要在清单里选择能力族；参数默认值仍由 `backtestStrategies.js` 按策略分支构造，未完全数据化。
+
 ## 明确不做的事
 
 以下项目被评估过但**刻意不做**，除非需求变化：

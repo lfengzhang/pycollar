@@ -2,19 +2,15 @@ import { DEFAULT_FIXED_LOTS } from './tradingDefaults.js';
 import { getMA144ExitStrategy } from './ma144ExitStrategies.js';
 import { tomorrowStrategyOptions } from './tomorrowStrategy.js';
 import { strategyNameMap } from '../constants/index.js';
+import {
+    isDirectionalMA55Strategy, isFusionStrategy, isMA144SignalStrategy,
+    isMA55144Strategy, requiresEvenLots,
+} from './strategyManifest.js';
 
-export const OPTIMIZABLE_STRATEGIES = new Set([
-    'TrendFollowingStrategy', 'MA55BreakoutStrategy', 'DKXStrategy',
-    'DKXPartialTakeProfitStrategy', 'DKXFixedTPSLStrategy',
-]);
-export const FUSION_STRATEGIES = new Set([
-    'FusionS1BEStrategy',
-    'FusionS1Strategy',
-    'FusionS1WinStrategy',
-    'FusionS2Strategy',
-]);
-export const isFusionStrategy = name => FUSION_STRATEGIES.has(name);
-export const requiresEvenLots = name => isFusionStrategy(name) && name !== 'FusionS2Strategy';
+// Kept as named exports so existing callers/tests keep one import path.
+export { FUSION_STRATEGIES, OPTIMIZABLE_STRATEGIES, isFusionStrategy, requiresEvenLots } from './strategyManifest.js';
+export { isMA144SignalStrategy as isFixedMA144Strategy, isMA55144Strategy } from './strategyManifest.js';
+
 export function fixedLotError(name, value) {
     const lots = Number(value);
     if (!Number.isInteger(lots) || lots < 1) return '固定手数须为正整数';
@@ -26,8 +22,6 @@ export const strategyParameterKeys = ['fast_period','slow_period','exit_period',
 export const pickStrategyParameters = values => Object.fromEntries(
     strategyParameterKeys.filter(key => values[key] !== undefined).map(key => [key, values[key]])
 );
-export const isFixedMA144Strategy = name => Boolean(getMA144ExitStrategy(name)) || ['MA20MA144LongOnlyStrategy','MA20MA144ShortOnlyStrategy','MA20MA144LongShortStrategy'].includes(name);
-export const isMA55144Strategy = name => ['MA55MA144CrossoverStrategy','MA55MA144LongOnlyStrategy','MA55MA144ShortOnlyStrategy'].includes(name);
 export function defaultStrategyParameters(name) {
     const option = tomorrowStrategyOptions.find(item => item.value === name);
     return { atr_period:14,atr_multiplier:3,risk_per_trade:.02,equity_percent:.1,size_mode:'fixed',
@@ -38,9 +32,9 @@ export function configuredStrategyValues(name, commonValues, strategyValues) {
     return { ...commonValues, fixed_size: DEFAULT_FIXED_LOTS, ...defaults, ...strategyValues };
 }
 export function buildStrategyParameters(strategyType, values) {
-    const isMA144SignalStrategy = isFixedMA144Strategy(strategyType);
+    const ma144SignalStrategy = isMA144SignalStrategy(strategyType);
     const ma144ExitPeriod = getMA144ExitStrategy(strategyType) ? 144 : 55;
-    const isDirectionalMA55Strategy = ['MA20MA55LongOnlyStrategy','MA20MA55ShortOnlyStrategy','MA55MA144LongOnlyStrategy','MA55MA144ShortOnlyStrategy'].includes(strategyType);
+    const directionalMA55 = isDirectionalMA55Strategy(strategyType);
       let params = {};
       const riskPerTrade = values.risk_per_trade !== undefined ? parseFloat(values.risk_per_trade) : 0.02;
       const equityPercent = values.equity_percent !== undefined ? parseFloat(values.equity_percent) : 0.1;
@@ -91,7 +85,7 @@ export function buildStrategyParameters(strategyType, values) {
           size_mode: values.size_mode || 'fixed',
           fixed_size: values.fixed_size ? parseInt(values.fixed_size) : DEFAULT_FIXED_LOTS
         };
-      } else if (isMA144SignalStrategy) {
+      } else if (ma144SignalStrategy) {
         params = {
           fast_period: 20,
           slow_period: 144,
@@ -130,7 +124,7 @@ export function buildStrategyParameters(strategyType, values) {
             contract_multiplier: contractMultiplier,
             weak_threshold: 7.0
         };
-      } else if (strategyType === 'MA20MA55CrossoverStrategy' || strategyType === 'MA20MA55PointExitStrategy' || isDirectionalMA55Strategy || isMA55144Strategy(strategyType) || strategyType === 'StockMA20MA55LongOnlyStrategy' || strategyType === 'MA20MA60CrossoverStrategy') {
+      } else if (strategyType === 'MA20MA55CrossoverStrategy' || strategyType === 'MA20MA55PointExitStrategy' || directionalMA55 || isMA55144Strategy(strategyType) || strategyType === 'StockMA20MA55LongOnlyStrategy' || strategyType === 'MA20MA60CrossoverStrategy') {
         params = {
             fast_period: values.fast_period ? parseInt(values.fast_period) : isMA55144Strategy(strategyType) ? 55 : 20,
             slow_period: values.slow_period ? parseInt(values.slow_period) : isMA55144Strategy(strategyType) ? 144 : strategyType === 'MA20MA60CrossoverStrategy' ? 60 : 55,
@@ -251,7 +245,7 @@ export function buildStrategyParameters(strategyType, values) {
         };
       }
 
-      if (isDirectionalMA55Strategy || isMA55144Strategy(strategyType)) params.size_mode = 'fixed';
+      if (directionalMA55 || isMA55144Strategy(strategyType)) params.size_mode = 'fixed';
       if (isMA55144Strategy(strategyType)) {
           params.fast_period = Number(values.fast_period ?? 55);
           params.slow_period = Number(values.slow_period ?? 144);

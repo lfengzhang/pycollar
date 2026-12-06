@@ -2,7 +2,12 @@ import React from 'react';
 import { Alert, Col, Form, Input, Radio, Row, Select, Switch, InputNumber } from 'antd';
 import RiskRewardInputs from '../../components/RiskRewardInputs';
 import PointExitInputs from '../../components/PointExitInputs';
-import { strategyOptions, isFixedMA144Strategy, isMA55144Strategy, isFusionStrategy, requiresEvenLots, fixedLotError, OPTIMIZABLE_STRATEGIES } from '../../utils/backtestStrategies';
+import { strategyOptions, fixedLotError } from '../../utils/backtestStrategies';
+import {
+  OPTIMIZABLE_STRATEGIES, isDualMAStrategy, isDKXStrategy, usesFlexibleSize, isFixedSizeOnlyStrategy,
+  isFusionStrategy, requiresEvenLots, isMA144SignalStrategy, isMA55144Strategy, isDirectionalMA55Strategy,
+  isMA144ShortStrategy, isMA144LongShortStrategy, isDirectionalLongStrategy,
+} from '../../utils/strategyManifest';
 import { getMA144ExitStrategy } from '../../utils/ma144ExitStrategies';
 import { DEFAULT_FIXED_LOTS } from '../../utils/tradingDefaults';
 
@@ -27,51 +32,6 @@ const FUSION_STRATEGY_TIPS = {
   },
 };
 
-const DUAL_MA_STRATEGIES = new Set([
-  'FusionS1BEStrategy',
-  'FusionS1Strategy',
-  'FusionS1WinStrategy',
-  'FusionS2Strategy',
-  'TrendFollowingStrategy',
-  'MA20MA55CrossoverStrategy',
-  'MA20MA55PartialTakeProfitStrategy',
-  'StockMA20MA55LongOnlyStrategy',
-  'DualMAFixedTPSLStrategy',
-  'MA20MA55RiskRewardStrategy',
-  'MA20MA55RR3Strategy',
-  'MA20MA55PointExitStrategy',
-  'MA20MA55LongOnlyStrategy',
-  'MA20MA55ShortOnlyStrategy',
-  'MA55MA144CrossoverStrategy',
-  'MA55MA144LongOnlyStrategy',
-  'MA55MA144ShortOnlyStrategy',
-  'MA5MA20CrossoverStrategy',
-  'MA5MA55CrossoverStrategy',
-  'MA20MA60CrossoverStrategy',
-]);
-
-const DKX_STRATEGIES = new Set([
-  'DKXStrategy',
-  'DKXPartialTakeProfitStrategy',
-  'DKXFixedTPSLStrategy',
-]);
-
-const FLEXIBLE_SIZE_STRATEGIES = new Set([
-  'MA55BreakoutStrategy',
-  'MA55TouchExitStrategy',
-  'MA20MA55CrossoverStrategy',
-  'MA20MA55PartialTakeProfitStrategy',
-  'DKXStrategy',
-  'DKXPartialTakeProfitStrategy',
-  'DKXFixedTPSLStrategy',
-  'StockMA20MA55LongOnlyStrategy',
-  'DualMAFixedTPSLStrategy',
-  'MA20MA55RiskRewardStrategy',
-  'MA5MA20CrossoverStrategy',
-  'MA5MA55CrossoverStrategy',
-  'MA20MA60CrossoverStrategy',
-]);
-
 export default function StrategyConfigFields({
   strategyType,
   selectedStrategies,
@@ -85,30 +45,18 @@ export default function StrategyConfigFields({
   const ma144ExitStrategy = getMA144ExitStrategy(strategyType);
   const isMA144ReversalStrategy = Boolean(ma144ExitStrategy?.reverses);
   const ma144ExitPeriod = ma144ExitStrategy ? 144 : 55;
-  const isMA144SignalStrategy = isFixedMA144Strategy(strategyType);
-  const isShortMA144Strategy = ['MA20MA144ShortOnlyStrategy', 'MA20MA144CrossExitShortOnlyStrategy'].includes(strategyType);
-  const isLongShortMA144Strategy = ['MA20MA144LongShortStrategy', 'MA20MA144CrossExitLongShortStrategy'].includes(strategyType);
-  const isDirectionalMA55Strategy = [
-    'MA20MA55LongOnlyStrategy',
-    'MA20MA55ShortOnlyStrategy',
-    'MA55MA144LongOnlyStrategy',
-    'MA55MA144ShortOnlyStrategy',
-  ].includes(strategyType);
+  const isMA144Signal = isMA144SignalStrategy(strategyType);
+  const isMA144Short = isMA144ShortStrategy(strategyType);
+  const isMA144LongShort = isMA144LongShortStrategy(strategyType);
+  const isDirectionalMA55 = isDirectionalMA55Strategy(strategyType);
   const isPointExitStrategy = strategyType === 'MA20MA55PointExitStrategy';
   const isRR3Strategy = strategyType === 'MA20MA55RR3Strategy';
   const isDailyMACDStrategy = strategyType === 'MA20MA60DailyMACDStrategy';
   const isFusion = isFusionStrategy(strategyType);
   const evenLots = requiresEvenLots(strategyType);
   const fusionTip = FUSION_STRATEGY_TIPS[strategyType];
-  const isDKXStrategy = DKX_STRATEGIES.has(strategyType);
-  const isFixedSizeOnly =
-    isFusion ||
-    isRR3Strategy ||
-    isMA144SignalStrategy ||
-    isDirectionalMA55Strategy ||
-    isPointExitStrategy ||
-    isDailyMACDStrategy ||
-    isMA55144Strategy(strategyType);
+  const dkxStrategy = isDKXStrategy(strategyType);
+  const isFixedSizeOnly = isFixedSizeOnlyStrategy(strategyType);
 
   return (
     <>
@@ -179,12 +127,12 @@ export default function StrategyConfigFields({
           description="均线按所选周期计算：例如60分钟周期使用20根与60根小时K线均线。上穿且已完成日线MACD的DIF>DEA时做多，下穿且DIF<DEA时做空；MACD独立取同合约日线，采用12/26/9，只使用信号确认时已完成的日线；判断金叉或死叉状态，不要求MACD在同一天交叉，也不要求在零轴上方或下方。反向均线交叉先离场，仅MACD同向才反手；未通过过滤的信号不会补开，等待新的均线交叉。收盘确认，按开平仓K线配置执行。"
         />
       )}
-      {isDirectionalMA55Strategy && (
+      {isDirectionalMA55 && (
         <Alert
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message={['MA20MA55LongOnlyStrategy', 'MA55MA144LongOnlyStrategy'].includes(strategyType) ? '金叉开多，死叉平多；不做空' : '死叉开空，金叉平空；不做多'}
+          message={isDirectionalLongStrategy(strategyType) ? '金叉开多，死叉平多；不做空' : '死叉开空，金叉平空；不做多'}
           description={`使用固定手数，不加仓、不反手；离场后等待同方向的新交叉信号。默认 ${isMA55144Strategy(strategyType) ? 'MA55 / MA144' : 'MA20 / MA55'}，按开仓和平仓 K 线设置执行。`}
         />
       )}
@@ -197,7 +145,7 @@ export default function StrategyConfigFields({
           description="默认使用 MA55 / MA144；信号在收盘确认，成交按开平仓 K 线设置执行。"
         />
       )}
-      {isMA144SignalStrategy && (
+      {isMA144Signal && (
         <Alert
           type="info"
           showIcon
@@ -205,18 +153,18 @@ export default function StrategyConfigFields({
           message={
             isMA144ReversalStrategy
               ? 'MA20 / MA144 金叉平空开多，死叉平多开空（反手）'
-              : isLongShortMA144Strategy
+              : isMA144LongShort
                 ? `MA20 / MA144 金叉做多、死叉做空；MA20 / MA${ma144ExitPeriod} 反向交叉离场`
-                : isShortMA144Strategy
+                : isMA144Short
                   ? `MA20 / MA144 死叉开空，MA20 / MA${ma144ExitPeriod} 金叉离场`
                   : `MA20 / MA144 金叉开多，MA20 / MA${ma144ExitPeriod} 死叉离场`
           }
           description={`${
             isMA144ReversalStrategy
               ? '空仓时金叉开多、死叉开空；持有多单遇死叉时平多并开空，持有空单遇金叉时平空并开多。反手后保持设定的固定手数，不加仓；反手订单按开仓、平仓 K 线设置的较大值等待成交。'
-              : isLongShortMA144Strategy
+              : isMA144LongShort
                 ? `空仓时金叉开多、死叉开空；多单在 MA20 下穿 MA${ma144ExitPeriod} 时离场，空单在 MA20 上穿 MA${ma144ExitPeriod} 时离场。不加仓，持仓期间只按离场规则处理，不直接反手；平仓成交后等待新的 MA20/144 交叉。`
-                : isShortMA144Strategy
+                : isMA144Short
                   ? '仅做空，不加仓；离场后等待下一次 MA20 下穿 MA144。'
                   : '仅做多，不加仓；离场后等待下一次 MA20 上穿 MA144。'
           }均线按所选 K 线周期计算，日线下为 ${ma144ExitStrategy ? '20 / 144' : '20 / 55 / 144'} 日均线。信号收盘确认，按开仓 / 平仓 K 线设置等待成交，回测末尾沿用平台平仓规则。`}
@@ -225,7 +173,7 @@ export default function StrategyConfigFields({
 
       {children}
 
-      {isMA144SignalStrategy || isDailyMACDStrategy ? null : DUAL_MA_STRATEGIES.has(strategyType) ? (
+      {isMA144Signal || isDailyMACDStrategy ? null : isDualMAStrategy(strategyType) ? (
         <>
           <Row gutter={16}>
             <Col span={12}>
@@ -313,7 +261,7 @@ export default function StrategyConfigFields({
             </>
           )}
         </>
-      ) : isDKXStrategy ? (
+      ) : dkxStrategy ? (
         <>
           <Row gutter={16}>
             <Col span={12}>
@@ -385,8 +333,8 @@ export default function StrategyConfigFields({
             !isFusion &&
             !isRR3Strategy &&
             strategyType !== 'MA20MA55RiskRewardStrategy' &&
-            !isMA144SignalStrategy &&
-            !isDirectionalMA55Strategy &&
+            !isMA144Signal &&
+            !isDirectionalMA55 &&
             !isDailyMACDStrategy &&
             !isMA55144Strategy(strategyType)
           ) {
@@ -419,7 +367,7 @@ export default function StrategyConfigFields({
         >
           <Input type="number" min={evenLots ? 2 : 1} step={evenLots ? 2 : 1} />
         </Form.Item>
-      ) : FLEXIBLE_SIZE_STRATEGIES.has(strategyType) ? (
+      ) : usesFlexibleSize(strategyType) ? (
         <>
           <Form.Item name="size_mode" label="开仓模式" initialValue="fixed">
             <Radio.Group>
